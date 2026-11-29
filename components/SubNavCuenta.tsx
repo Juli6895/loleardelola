@@ -30,7 +30,8 @@ export default function SubNavCuenta() {
     <div className="-mx-4 mb-6 overflow-x-auto sm:mx-0">
       <div className="flex min-w-max gap-1 border-b border-rosa-100 px-4 sm:px-0">
         {PESTANAS.map((p) => {
-          const activa = pathname === p.href;
+          // El inicio ("/") es Promociones.
+          const activa = pathname === p.href || (pathname === "/" && p.href === "/promociones");
           return (
             <Link
               key={p.href}

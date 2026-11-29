@@ -6,9 +6,10 @@ import { HREF_MIS_MARCAS, SECCIONES } from "@/lib/secciones";
 import { abrirFiltros } from "@/lib/filtros-promos";
 import { anotar } from "@/lib/use-evento";
 
-// Donde no va: el inicio ya muestra todas las opciones, y en entrar y
-// el tablero de administración estorba.
-const SIN_ESTO = ["/", "/entrar", "/admin"];
+// Donde no va: la presentación (/inicio) ya muestra todas las opciones, y
+// en entrar y el tablero de administración estorba. El inicio ("/") es
+// Promociones, así que lleva las demás secciones como ella.
+const SIN_ESTO = ["/inicio", "/entrar", "/admin"];
 
 /**
  * Al final de cada página, las demás secciones, para pasar a otra sin
@@ -17,8 +18,9 @@ const SIN_ESTO = ["/", "/entrar", "/admin"];
  */
 export default function OtrasSecciones() {
   const pathname = usePathname();
-  if (SIN_ESTO.some((r) => (r === "/" ? pathname === "/" : pathname.startsWith(r)))) return null;
-  const otras = SECCIONES.filter((s) => s.href !== pathname);
+  if (SIN_ESTO.some((r) => pathname.startsWith(r))) return null;
+  const aqui = pathname === "/" ? "/promociones" : pathname;
+  const otras = SECCIONES.filter((s) => s.href !== aqui);
 
   return (
     <nav aria-labelledby="otras-secciones" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
@@ -39,7 +41,7 @@ export default function OtrasSecciones() {
               onClick={(e) => {
                 anotar("otras_secciones_clic", { desde: pathname, destino: s.nombre });
                 // En Promociones, "Mis marcas favoritas" abre el panel ahí mismo.
-                if (s.href === HREF_MIS_MARCAS && pathname === "/promociones") {
+                if (s.href === HREF_MIS_MARCAS && aqui === "/promociones") {
                   e.preventDefault();
                   window.scrollTo({ top: 0, behavior: "smooth" });
                   abrirFiltros();

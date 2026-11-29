@@ -1,17 +1,17 @@
-import Hero from "@/components/Hero";
-import Servicios from "@/components/Servicios";
 import AnotarVista from "@/components/AnotarVista";
+import PromocionesPage from "./promociones/page";
 
-// El inicio: la primera hoja, con todas las opciones de la app. Las
-// promociones ya tienen su propia pestaña (app/promociones), la primera
-// de la lista.
+// La página principal es Promociones (noviembre de 2026, pedido de
+// Juliana): lo primero que se ve al entrar son las rebajas de todas las
+// tiendas. La presentación de la app quedó en /inicio.
+//
+// inicio_visto se sigue anotando: es el primer paso del embudo y la
+// sección "Inicio" del tablero.
 export default function HomePage() {
   return (
-    <div className="space-y-14">
-      {/* El primer paso del embudo, y el tiempo en el inicio. */}
+    <>
       <AnotarVista nombre="inicio_visto" />
-      <Hero />
-      <Servicios />
-    </div>
+      <PromocionesPage />
+    </>
   );
 }

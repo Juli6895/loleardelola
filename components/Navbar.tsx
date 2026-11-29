@@ -24,6 +24,8 @@ const LINKS = [
 ];
 const LINKS_DESPUES_DE_MARCAS = [
   { href: "/tendencias", label: "Tendencias" },
+  // La presentación de la app: el inicio ahora es Promociones (app/page.tsx).
+  { href: "/inicio", label: "Cómo funciona" },
   { href: "/preguntas", label: "Preguntas" },
 ];
 

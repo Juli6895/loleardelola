@@ -41,7 +41,8 @@ export default function BotonFiltrosPromos({
   function tocar() {
     alTocar?.();
     // Solo /promociones tiene el panel: el inicio ya no muestra las promos.
-    if (pathname === "/promociones") abrirFiltros();
+    // El inicio también es Promociones (app/page.tsx).
+    if (pathname === "/promociones" || pathname === "/") abrirFiltros();
     else router.push("/promociones?filtros=1");
   }
 

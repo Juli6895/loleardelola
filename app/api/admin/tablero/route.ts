@@ -268,7 +268,8 @@ export async function GET(req: Request) {
   // El servicio donde pasó: la sección de la app (no la ruta técnica) o
   // el servicio que falló.
   const SERVICIO_POR_RUTA: Record<string, string> = {
-    "/": "Inicio",
+    "/": "Inicio (Promociones)",
+    "/inicio": "Presentación",
     "/promociones": "Promociones",
     "/buscar": "Buscar",
     "/mi-closet": "Mi clóset",

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Promociones from "@/components/Promociones";
 import SubNavCuenta from "@/components/SubNavCuenta";
+import EncabezadoSeccion from "@/components/EncabezadoSeccion";
 import AnotarVista from "@/components/AnotarVista";
 
 // Promociones en su propia pestaña, la primera del menú (antes iban
@@ -17,6 +18,15 @@ export default function PromocionesPage() {
     <div className="mx-auto max-w-6xl">
       <SubNavCuenta />
       <AnotarVista nombre="promociones_visto" />
+      {/* El mensaje de bienvenida: también es la página principal (app/page.tsx).
+          El aviso de rebaja es de la membresía (ver components/BotonAvisame). */}
+      <div className="mb-8">
+        <EncabezadoSeccion
+          titulo="Aquí puedes lolear, chismosear y vitrinear"
+          destacado="todas tus marcas en una sola página"
+          frase="Dale corazón a tu prenda favorita y, con la membresía, te avisamos cuando baje de precio."
+        />
+      </div>
       <Suspense fallback={null}>
         <ConTipos />
       </Suspense>

@@ -265,8 +265,9 @@ function Formulario() {
         )}
 
         <p className="mt-6 text-xs text-noche/40">
-          Usamos tu correo solo para que puedas volver a entrar y para
-          avisarte de tu membresía. Nada más.
+          Usamos tu correo solo para que puedas volver a entrar, para
+          avisarte de tu membresía y para contarte si baja de precio una
+          prenda a la que le diste corazón. Nada más.
         </p>
       </div>
     </div>

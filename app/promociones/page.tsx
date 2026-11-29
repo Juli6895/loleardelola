@@ -19,12 +19,14 @@ export default function PromocionesPage() {
       <SubNavCuenta />
       <AnotarVista nombre="promociones_visto" />
       {/* El mensaje de bienvenida: también es la página principal (app/page.tsx).
-          El aviso de rebaja es de la membresía (ver components/BotonAvisame). */}
+          No menciona la membresía (pedido de Juliana): con cuenta gratis
+          también se avisa, hasta en 3 prendas. Al pasar de ahí sale el
+          mensaje de la membresía (ver components/BotonAvisame). */}
       <div className="mb-8">
         <EncabezadoSeccion
           titulo="Aquí puedes lolear, chismosear y vitrinear"
           destacado="todas tus marcas en una sola página"
-          frase="Dale corazón a tu prenda favorita y, con la membresía, te avisamos cuando baje de precio."
+          frase="Dale corazón a tu prenda favorita y te avisamos cuando baje de precio."
         />
       </div>
       <Suspense fallback={null}>

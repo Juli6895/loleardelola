@@ -57,7 +57,7 @@ function gruposDe(plan: ClavePlan): Grupo[] {
           ["Ver promociones de todas las tiendas", "Sin límite"],
           ["Una prenda en tu clóset y una combinación", "Gratis"],
           ["Outfits guardados", cupo(TOPES.gratis.outfits)],
-          ["Me gusta en tus prendas", String(ME_GUSTA_GRATIS)],
+          ["Me gusta con aviso de rebaja", String(ME_GUSTA_GRATIS)],
           ["Marcas favoritas", "Sí"],
         ],
       },

@@ -90,7 +90,7 @@ export const EVENTOS = [
   "app_instalada",
   "app_abierta",
 
-  // Avisos de rebaja (membresía): quién activa las notificaciones, qué
+  // Avisos de rebaja: quién activa las notificaciones, qué
   // prendas sigue y cuántos avisos salen.
   "push_suscrito",
   "seguimiento_creado",

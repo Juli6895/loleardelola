@@ -84,12 +84,12 @@ const GRUPOS: Array<{ titulo: string; preguntas: Pregunta[] }> = [
                 <strong>Sin cuenta:</strong> {BUSQUEDAS_MES_SIN_MEMBRESIA} búsquedas de outfit al mes, las promociones sin límite de días y una prenda en tu clóset con una combinación. Las búsquedas cuentan por celular o computador.
               </li>
               <li>
-                <strong>Con cuenta gratis:</strong> {BUSQUEDAS_MES_SIN_MEMBRESIA} búsquedas al mes, {TOPES.gratis.outfits} outfits guardados, {ME_GUSTA_GRATIS} me gusta, las
+                <strong>Con cuenta gratis:</strong> {BUSQUEDAS_MES_SIN_MEMBRESIA} búsquedas al mes, {TOPES.gratis.outfits} outfits guardados, {ME_GUSTA_GRATIS} me gusta con aviso de rebaja, las
                 promociones sin límite de días y la misma prenda y combinación gratis (no se suman a las de antes de crear la cuenta).
               </li>
             </ul>
             <p className="mt-2">
-              Para buscar más, guardar todos los outfits que quieras, usar tu clóset, tener tu manual de estilo y recibir avisos de rebaja está la{" "}
+              Para buscar más, guardar todos los outfits que quieras, usar tu clóset, tener tu manual de estilo y dar más me gusta está la{" "}
               <Link href="/membresia" className="font-medium text-rosa-600 underline">
                 membresía
               </Link>
@@ -282,7 +282,7 @@ const GRUPOS: Array<{ titulo: string; preguntas: Pregunta[] }> = [
         r: (
           <p>
             Tócalo en una prenda de tienda que te guste y, si baja de precio 10% o más, te llega una
-            notificación en tu app (no es un mensaje de texto ni de WhatsApp). Es parte de la membresía. La primera vez el celular te pregunta si
+            notificación en tu app (no es un mensaje de texto ni de WhatsApp). Con tu cuenta gratis tienes {ME_GUSTA_GRATIS} me gusta; con la membresía, todos los que quieras. La primera vez el celular te pregunta si
             LoleardLola puede enviarte notificaciones: dale Permitir. Si no le das permiso, el aviso te llega al
             correo de tu cuenta. Las prendas que sigues están en Mis
             outfits.

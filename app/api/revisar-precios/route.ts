@@ -3,14 +3,15 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { compararPrecio, precioActual } from "@/lib/precios";
 import { notificar } from "@/lib/push";
 import { enviarAvisoRebaja } from "@/lib/email";
-import { esAdmin } from "@/lib/admin-correos";
+import { conAviso, cuentaDe } from "@/lib/con-aviso";
 import { registrar } from "@/lib/eventos";
 
 // GET /api/revisar-precios — los avisos de rebaja.
 //
 // Vercel la llama una vez al día (ver "crons" en vercel.json). Mira el
-// precio de hoy de cada prenda que alguna usuaria con membresía marcó
-// con "Avísame si baja", y si bajó al menos REBAJA_MINIMA desde que la
+// precio de hoy de cada prenda con corazón (todas las de quien tiene
+// membresía y hasta 3 de cada cuenta gratis, ver lib/con-aviso.ts), y
+// si bajó al menos REBAJA_MINIMA desde que la
 // marcó (y más de lo que ya se le avisó), le manda una notificación.
 //
 // Se compara contra el precio que ELLA vio, no contra el "antes" que
@@ -23,6 +24,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const POR_VEZ = 200;
+// Supabase devuelve máximo 1.000 filas por consulta.
+const PAGINA = 1000;
 const EN_PARALELO = 8;
 
 const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
@@ -34,28 +37,30 @@ export async function GET(req: Request) {
   }
 
   const sb = supabaseAdmin();
-  // Primero las que hace más tiempo no se revisan.
-  const { data: lista, error } = await sb
-    .from("seguimientos")
-    .select("id, user_id, url, titulo, tienda, imagen, precio_inicial, precio_avisado, users!inner(premium_until, email)")
-    .eq("activo", true)
-    .order("revisado_at", { ascending: true, nullsFirst: true })
-    .limit(POR_VEZ);
-  if (error) {
-    console.error("[revisar-precios]", error.message);
-    return NextResponse.json({ ok: false }, { status: 500 });
+  // Primero las que hace más tiempo no se revisan. Se traen todas y el
+  // lote se corta DESPUÉS de escoger de cuáles se avisa: así las que no
+  // llevan aviso no ocupan puesto, y el límite de la cuenta gratis se
+  // cuenta sobre todas las prendas de cada persona.
+  const lista: any[] = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await sb
+      .from("seguimientos")
+      .select("id, user_id, url, titulo, tienda, imagen, precio_inicial, precio_avisado, created_at, users!inner(premium_until, email)")
+      .eq("activo", true)
+      .order("revisado_at", { ascending: true, nullsFirst: true })
+      .order("id", { ascending: true })
+      .range(desde, desde + PAGINA - 1);
+    if (error) {
+      console.error("[revisar-precios]", error.message);
+      return NextResponse.json({ ok: false }, { status: 500 });
+    }
+    lista.push(...(data ?? []));
+    if ((data ?? []).length < PAGINA) break;
   }
 
   const ahora = new Date();
-  // Solo de quien tiene la membresía vigente.
-  const vigentes = (lista ?? []).filter((s: any) => {
-    const u = Array.isArray(s.users) ? s.users[0] : s.users;
-    return (u?.premium_until && new Date(u.premium_until) > ahora) || esAdmin(u?.email);
-  });
-  const correoDe = (s: any): string | null => {
-    const u = Array.isArray(s.users) ? s.users[0] : s.users;
-    return u?.email ?? null;
-  };
+  const vigentes = conAviso(lista, ahora).slice(0, POR_VEZ);
+  const correoDe = (s: any): string | null => cuentaDe(s)?.email ?? null;
 
   let revisadas = 0;
   let avisos = 0;

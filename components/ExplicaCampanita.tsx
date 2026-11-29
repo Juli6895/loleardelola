@@ -1,5 +1,7 @@
 "use client";
 
+import { ME_GUSTA_GRATIS } from "@/lib/planes";
+
 /**
  * Para qué es el corazón de las prendas y cómo se activa. Va plegado
  * (se abre al tocarlo) para no tapar las prendas.
@@ -26,11 +28,11 @@ export default function ExplicaCampanita() {
         <p>
           Tócalo en una prenda que te guste y te avisamos con una notificación en tu app si baja de
           precio. Revisamos los precios todos los días; el aviso llega cuando baja 10% o más desde que la
-          marcaste. Es parte de la membresía.
+          marcaste. Con tu cuenta gratis tienes {ME_GUSTA_GRATIS} me gusta; con la membresía, todos los que quieras.
         </p>
         <p className="font-medium text-noche">Cómo activarlo</p>
         <ol className="list-decimal space-y-1 pl-4">
-          <li>Entra con tu correo (y ten la membresía activa).</li>
+          <li>Entra con tu correo.</li>
           <li>Toca el corazón sobre la foto de la prenda.</li>
           <li>Cuando el celular pregunte si LoleardLola puede enviarte notificaciones, dale Permitir.</li>
         </ol>

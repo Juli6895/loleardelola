@@ -47,7 +47,7 @@ export const TOPES: Record<Plan, Topes> = {
     combinacionesClosetGratis: 1,
   },
   // Con cuenta gratis (noviembre de 2026, tabla de Juliana): guarda hasta
-  // 3 outfits, da 3 me gusta, ve las promociones sin límite y tiene la
+  // 3 outfits, da 3 me gusta con aviso, ve las promociones sin límite y tiene la
   // misma prenda y combinación gratis de quien no tiene cuenta (no se
   // suman: crear la cuenta en el mismo aparato no da otra). Aplica a todas
   // las cuentas gratis, también a las que ya existían.

@@ -54,6 +54,16 @@ export function useSeguimientos() {
   return estado;
 }
 
+/**
+ * Lo que se sabe de sus me gusta, ya cargado. Si se toca un corazón antes
+ * de que llegue la lista, la espera; si falló, la vuelve a pedir.
+ */
+export async function seguimientosListos(): Promise<Estado> {
+  await cargar();
+  if (!estado.puede && !estado.motivo) await recargarSeguimientos();
+  return estado;
+}
+
 /** Vuelve a pedir la lista (por ejemplo, después de entrar o pagar). */
 export function recargarSeguimientos() {
   pedido = null;

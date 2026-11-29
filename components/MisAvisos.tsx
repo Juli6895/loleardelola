@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
@@ -21,12 +22,15 @@ const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 export default function MisAvisos() {
   const [lista, setLista] = useState<Seguimiento[] | null>(null);
   const [puede, setPuede] = useState(false);
+  // Con cuenta gratis, de cuántas se avisa. null: de todas.
+  const [limite, setLimite] = useState<number | null>(null);
 
   useEffect(() => {
     fetchConDispositivo("/api/seguimientos")
       .then((r) => r.json())
       .then((j) => {
         setPuede(!!j.puede);
+        setLimite(j.limiteAvisos ?? null);
         setLista(j.seguimientos ?? []);
       })
       .catch(() => setLista([]));
@@ -48,6 +52,15 @@ export default function MisAvisos() {
         Revisamos su precio todos los días. Si baja 10% o más desde que la marcaste, te llega una
         notificación en tu app, o un correo si no tienes las notificaciones activadas.
       </p>
+      {limite !== null && lista.length > limite && (
+        <p className="mt-2 text-sm text-noche/60">
+          Con tu cuenta gratis te avisamos de las {limite} más recientes. Para recibir los avisos de todas,{" "}
+          <Link href="/membresia" className="font-medium text-rosa-600 underline">
+            paga la membresía
+          </Link>
+          .
+        </p>
+      )}
       {lista.length === 0 ? (
         <p className="mt-4 rounded-xl bg-rosa-50/60 p-4 text-sm text-noche/60">
           Toca el corazón en cualquier prenda de tienda (al buscar, en tu clóset o en las promociones)

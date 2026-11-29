@@ -12,16 +12,16 @@ import { contextoDe, registrar } from "@/lib/eventos";
 // POST   /api/seguimientos  { url, titulo, imagen?, precioCop? } → "Avísame si baja"
 // DELETE /api/seguimientos?url=...    → dejar de seguirla
 //
-// Con cuenta gratis se pueden dar hasta 3 me gusta, sin aviso de rebaja.
-// Los avisos son de la membresía (o de la cuenta de administración, para
-// probar): los filtra app/api/revisar-precios. Solo prendas de las tiendas
-// de la lista: son las únicas de las que se puede leer el precio.
+// Con cuenta gratis se pueden dar hasta 3 me gusta, con aviso de rebaja
+// (Juliana, noviembre de 2026). Para más, la membresía. De cuáles se avisa
+// lo decide lib/con-aviso.ts. Solo prendas de las tiendas de la lista: son
+// las únicas de las que se puede leer el precio.
 
 async function cargar(req: Request) {
   const usuario = await usuarioActual(req);
   if (!usuario?.conSesion) return { error: "Entra con tu correo para dar me gusta a tus prendas.", status: 401 as const };
-  const avisos = usuario.plan === "membresia" || esAdmin(usuario.email);
-  return { usuario, avisos };
+  const sinLimite = usuario.plan === "membresia" || esAdmin(usuario.email);
+  return { usuario, sinLimite };
 }
 
 export async function GET(req: Request) {
@@ -59,7 +59,7 @@ export async function GET(req: Request) {
   );
 
   const seguimientos = lista.map(({ id: _id, precio_avisado: _a, ...resto }) => resto);
-  return NextResponse.json({ seguimientos, puede: true, avisos: r.avisos });
+  return NextResponse.json({ seguimientos, puede: true, limiteAvisos: r.sinLimite ? null : ME_GUSTA_GRATIS });
 }
 
 export async function POST(req: Request) {
@@ -74,18 +74,24 @@ export async function POST(req: Request) {
   }
 
   const sb = supabaseAdmin();
-  if (r.avisos) {
+  if (r.sinLimite) {
     const cupo = await revisarCupo(r.usuario, "meGusta");
     if (!cupo.permitido) return NextResponse.json({ error: cupo.mensaje }, { status: 429 });
   } else {
-    const { count } = await sb
+    const { data: activas, error: errorActivas } = await sb
       .from("seguimientos")
-      .select("id", { count: "exact", head: true })
+      .select("url")
       .eq("user_id", r.usuario.id)
       .eq("activo", true);
-    if ((count ?? 0) >= ME_GUSTA_GRATIS) {
+    if (errorActivas) {
+      return NextResponse.json({ error: "No pudimos guardar tu me gusta. Intenta de nuevo." }, { status: 500 });
+    }
+    // Una prenda a la que ya le dio corazón no gasta otro.
+    const yaLaSigue = (activas ?? []).some((s) => s.url === url);
+    if (!yaLaSigue && (activas ?? []).length >= ME_GUSTA_GRATIS) {
+      registrar("tope_alcanzado", contextoDe(req, r.usuario.id), { recurso: "meGusta", plan: r.usuario.plan });
       return NextResponse.json(
-        { error: `Con tu cuenta gratis tienes ${ME_GUSTA_GRATIS} me gusta. Con la membresía tienes muchos más y te avisamos si bajan de precio.` },
+        { error: `Ya usaste tus ${ME_GUSTA_GRATIS} me gusta. Para más me gusta, paga la membresía.` },
         { status: 402 }
       );
     }
@@ -119,7 +125,7 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   registrar("seguimiento_creado", contextoDe(req, r.usuario.id), { tienda: tienda.dominio });
-  return NextResponse.json({ ok: true, precioCop: precio, avisos: r.avisos });
+  return NextResponse.json({ ok: true, precioCop: precio });
 }
 
 export async function DELETE(req: Request) {

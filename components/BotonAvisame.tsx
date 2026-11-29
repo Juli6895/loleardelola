@@ -5,7 +5,24 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { anotar } from "@/lib/use-evento";
-import { activarNotificaciones, marcarSeguida, useSeguimientos } from "@/lib/use-avisos";
+import { activarNotificaciones, marcarSeguida, seguimientosListos, useSeguimientos } from "@/lib/use-avisos";
+
+/** Un mensaje con un enlace para seguir (entrar o ver la membresía). */
+function avisoConEnlace(texto: string, href: string, enlace: string) {
+  toast(
+    (t) => (
+      <span className="text-sm">
+        {texto}{" "}
+        <Link href={href} onClick={() => toast.dismiss(t.id)} className="font-medium text-rosa-600 underline">
+          {enlace}
+        </Link>
+      </span>
+    ),
+    { duration: 8000 }
+  );
+}
+
+const pedirEntrar = () => avisoConEnlace("Para dar me gusta a tus prendas, entra con tu correo.", "/entrar", "Entrar");
 
 type Prenda = { url: string; titulo: string; imagen: string | null; precioCop: number | null };
 
@@ -26,34 +43,19 @@ export default function BotonAvisame({ prenda }: { prenda: Prenda }) {
     e.stopPropagation();
     if (ocupado) return;
 
-    if (!estado.puede) {
-      // Sin sesión en este navegador (o en la app instalada, que no
-      // siempre comparte la sesión con Chrome) no se sabe si tiene
-      // membresía: hay que pedirle que entre, no que pague.
-      const sinSesion = (estado.motivo ?? "").toLowerCase().includes("correo");
-      toast(
-        (t) => (
-          <span className="text-sm">
-            {sinSesion
-              ? "Para dar me gusta a tus prendas, entra con tu correo."
-              : "Los avisos de rebaja son parte de la membresía."}{" "}
-            <Link
-              href={sinSesion ? "/entrar" : "/membresia"}
-              onClick={() => toast.dismiss(t.id)}
-              className="font-medium text-rosa-600 underline"
-            >
-              {sinSesion ? "Entrar" : "Ver la membresía"}
-            </Link>
-          </span>
-        ),
-        { duration: 6000 }
-      );
-      return;
-    }
-
     setOcupado(true);
     try {
-      if (seguida) {
+      const actual = await seguimientosListos();
+      if (!actual.puede) {
+        // Sin sesión en este navegador (o en la app instalada, que no
+        // siempre comparte la sesión con Chrome): hay que pedirle que
+        // entre. Sin motivo, es que no hubo conexión.
+        if (actual.motivo) pedirEntrar();
+        else toast.error("No pudimos conectarnos. Intenta de nuevo.");
+        return;
+      }
+
+      if (actual.urls.has(prenda.url)) {
         await fetchConDispositivo(`/api/seguimientos?url=${encodeURIComponent(prenda.url)}`, { method: "DELETE" });
         marcarSeguida(prenda.url, false);
         toast("Ya no te avisamos de esta prenda");
@@ -71,17 +73,20 @@ export default function BotonAvisame({ prenda }: { prenda: Prenda }) {
         body: JSON.stringify(prenda),
       });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        pedirEntrar();
+        return;
+      }
+      // Ya usó los me gusta de la cuenta gratis: no es una falla.
+      if (res.status === 402) {
+        avisoConEnlace(json.error ?? "Para más me gusta, paga la membresía.", "/membresia", "Ver la membresía");
+        return;
+      }
       if (!res.ok) {
         anotar("aviso_error", { paso: "guardar", estado: res.status, motivo: String(json.error ?? "").slice(0, 160) });
         throw new Error(json.error ?? "No pudimos guardar el aviso.");
       }
       marcarSeguida(prenda.url, true);
-
-      // Con cuenta gratis queda el me gusta, pero sin aviso de rebaja.
-      if (json.avisos === false) {
-        toast("Te gusta. Con la membresía te avisamos si baja de precio.", { duration: 6000 });
-        return;
-      }
 
       const problema = await activarNotificaciones();
       if (problema) {

@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           Política de Privacidad
         </h1>
         <p className="mt-2 text-sm text-noche/50">
-          Última actualización: 18 de noviembre de 2026
+          Última actualización: 29 de noviembre de 2026
         </p>
 
         <p className="mt-6 text-noche/80">
@@ -60,8 +60,8 @@ export default function PrivacyPage() {
                   Al crear tu cuenta
                 </td>
                 <td className="py-2.5 text-noche/70">
-                  Identificar tu cuenta, mandarte el código para entrar y, con la
-                  membresía, avisarte si baja de precio una prenda a la que le diste
+                  Identificar tu cuenta, mandarte el código para entrar y
+                  avisarte si baja de precio una prenda a la que le diste
                   corazón (cuando la notificación no llega a tu celular). No
                   usamos contraseña: el código se guarda cifrado, nunca en
                   texto plano.

@@ -50,7 +50,7 @@ export default function TerminosPage() {
     ["Promociones de todas las tiendas", "Sin límite", "Sin límite", "Sin límite", "Sin límite"],
     ["Mis marcas favoritas", "Sí", "Sí", "Sí", "Sí"],
     ["Me gusta (corazón)", "No incluye", String(ME_GUSTA_GRATIS), cupo(mensual.meGusta), cupo(anual.meGusta)],
-    ["Aviso cuando baja de precio", "No incluye", "No incluye", cupo(mensual.meGusta), cupo(anual.meGusta)],
+    ["Aviso cuando baja de precio", "No incluye", `En tus ${ME_GUSTA_GRATIS} me gusta`, cupo(mensual.meGusta), cupo(anual.meGusta)],
     ["Personalidad de estilo por foto", "No incluye", "No incluye", cupo(mensual.personalidadFoto), cupo(anual.personalidadFoto)],
     ["Personalidad de estilo por referencia", "No incluye", "No incluye", cupo(mensual.personalidadReferencia), cupo(anual.personalidadReferencia)],
   ];
@@ -61,7 +61,7 @@ export default function TerminosPage() {
       <div className="rounded-3xl border border-rosa-100 bg-white p-8 shadow-sm sm:p-12">
         <p className="text-xs font-medium uppercase tracking-widest text-rosa-500">Documento legal</p>
         <h1 className="mt-3 font-display text-3xl text-noche sm:text-4xl">Términos y condiciones</h1>
-        <p className="mt-2 text-sm text-noche/50">Última actualización: 20 de noviembre de 2026</p>
+        <p className="mt-2 text-sm text-noche/50">Última actualización: 29 de noviembre de 2026</p>
 
         <p className="mt-6 text-noche/80">
           Estas son las reglas para usar LoleardLola, en la página y en la app. Al crear tu cuenta las aceptas,
@@ -194,7 +194,8 @@ export default function TerminosPage() {
         <Titulo>6. El corazón y los avisos de rebaja</Titulo>
         <Lista>
           <li>
-            Con cuenta gratis puedes dar {ME_GUSTA_GRATIS} me gusta, sin aviso de rebaja. Con la membresía, al tocar el
+            Con cuenta gratis puedes dar {ME_GUSTA_GRATIS} me gusta; con la membresía, todos los que quieras. Si tu
+            membresía se vence y tienes más, te avisamos de las {ME_GUSTA_GRATIS} prendas más recientes. Al tocar el
             corazón de una prenda te avisamos con una notificación en tu app si su
             precio baja 10% o más desde que la marcaste. Si no tienes las notificaciones activadas, te avisamos
             por correo. No es un mensaje de texto ni de WhatsApp.

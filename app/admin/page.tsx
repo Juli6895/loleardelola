@@ -1118,7 +1118,7 @@ function SeccionGustos({ gustos }: { gustos: Datos["gustos"] }) {
   return (
     <Seccion
       titulo="Me gusta y marcas favoritas"
-      nota="Me gusta: los corazones de las prendas (solo con membresía). Marcas favoritas: las que eligen en el menú. Tallas: &quot;Mi talla&quot; del filtro de Promociones. La edad es la que pusieron en Mi perfil."
+      nota="Me gusta: los corazones de las prendas (hasta 3 con cuenta gratis, sin límite con membresía). Marcas favoritas: las que eligen en el menú. Tallas: &quot;Mi talla&quot; del filtro de Promociones. La edad es la que pusieron en Mi perfil."
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div>

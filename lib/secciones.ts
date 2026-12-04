@@ -17,6 +17,9 @@ export type Seccion = {
 
 // "Mis marcas favoritas" no es una página: es el panel de Filtros de
 // Promociones, que se abre con ?filtros=1.
+// Nuestro Instagram (Juliana, diciembre de 2026).
+export const INSTAGRAM = "https://www.instagram.com/loleardlola_/";
+
 export const HREF_MIS_MARCAS = "/promociones?filtros=1";
 
 export const SECCIONES: Seccion[] = [

@@ -7,7 +7,8 @@ import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import {
   buscarConFavoritasPrimero,
   COLORES_BUSCABLES,
-  TIPOS_BUSCABLES,
+  TIPOS_PARA_OUTFITS,
+  esAccesorio,
   type ProductoTienda,
 } from "./catalogo-tiendas";
 import type { RangoEdad } from "@/types";
@@ -55,6 +56,9 @@ export type DatosManual = {
   personalidadSecundaria: Personalidad | null;
   proyeccion: Proyeccion | null;
   edad: RangoEdad | null;
+  // Lo que le ha gustado en la app (lib/gustos.ts). No entra en la
+  // huella: un corazón nuevo no deja el manual "desactualizado".
+  gustos?: string[];
 };
 
 const RANGOS_EDAD_LABEL: Record<RangoEdad, string> = {
@@ -175,6 +179,16 @@ export function datosDesdeFila(fila: any): DatosManual {
 export function expediente(d: DatosManual): string {
   const partes: string[] = [];
 
+  if (d.gustos && d.gustos.length > 0) {
+    partes.push(
+      [
+        "## LO QUE LE HA GUSTADO EN LA APP",
+        "Prendas a las que les dio corazón o que tocó para ir a la tienda, las más recientes primero. Son una pista de su gusto: fíjate en lo que se repite (colores, cortes, telas, tipo de prenda) y úsalo para escoger ENTRE las opciones que ya le favorecen por su perfil. Su perfil manda. No las nombres, no las copies y no menciones marcas.",
+        ...d.gustos.map((g) => `- ${g}`),
+      ].join("\n")
+    );
+  }
+
   if (d.edad) {
     partes.push(`## SU EDAD: ${RANGOS_EDAD_LABEL[d.edad]}`);
   }
@@ -217,7 +231,6 @@ export function expediente(d: DatosManual): string {
         p.descripcion,
         `Prendas suyas: ${p.prendasClave.join("; ")}`,
         `Telas: ${p.telasFavoritas.join("; ")}`,
-        `Accesorios: ${p.accesorios}`,
         `Cuando choca con la figura: ${p.notaDeCombinacion}`,
       ].join("\n")
     );
@@ -267,7 +280,9 @@ REGLAS:
 
 7. NO MARCAS: nunca menciones marcas registradas. Las prendas se buscan después en tiendas reales — tu trabajo es describir la prenda, no decir dónde comprarla.
 
-8. TODAS las prendas son para ella, una mujer adulta. No sugieras ni describas ninguna prenda de ropa de hombre.
+8. SIN ACCESORIOS: no recomiendes bolsos, joyería, cinturones, gafas ni gorras, ni en el texto ni en las prendas. Solo ropa y calzado.
+
+8b. TODAS las prendas son para ella, una mujer adulta. No sugieras ni describas ninguna prenda de ropa de hombre.
 
 9. EL COLOR DE CADA PRENDA TIENE QUE QUEDARLE BIEN A SU PIEL Y SU CABELLO PUNTUALES, no solo "un tono cualquiera de su nivel de contraste". Piensa como una colorista real: qué colores iluminan la combinación exacta de su tono de piel y el color de su cabello, y cuáles se la apagan.
 
@@ -309,20 +324,20 @@ EL CAMPO "outfits" — los outfits para momentos específicos: EXACTAMENTE estos
 1. "Trabajo casual"
 2. "Fin de semana casual"
 3. "Salida de noche"
-Cada outfit con 4 a 6 prendas coherentes en color entre sí (regla 10).
+Cada outfit con 3 a 5 prendas (ropa y calzado) coherentes en color entre sí (regla 10).
 
 EL CAMPO "favoritas" — una entrada por cada prenda de su clóset que te entreguen (con su mismo id), y ninguna más. Si no te entregan prendas, va vacío. Para cada una:
 - comoCombinar: 1-2 frases, de tú: cómo sacarle partido según su figura, su color, su sello y lo que quiere proyectar.
 - conQue: 3 o 4 prendas cortas con las que combinarla (ej. "jean recto azul", "blazer camel", "tenis blancos").
 
-EL CAMPO "basicos" — su fondo de armario: hasta 10 básicos candidatos (vestido, camisa, chaqueta, blazer, tenis, camiseta, bolso, jean...), pero adaptados a ELLA: el corte que le funciona a su figura y el color de su paleta (el "vestido negro" de otra puede ser un vestido azul oscuro para ella). En ORDEN DE PRIORIDAD, cada uno con "porque": una frase de por qué ese básico, así, para ella.
+EL CAMPO "basicos" — su fondo de armario: hasta 10 básicos candidatos (vestido, camisa, chaqueta, blazer, tenis, camiseta, jean...), pero adaptados a ELLA: el corte que le funciona a su figura y el color de su paleta (el "vestido negro" de otra puede ser un vestido azul oscuro para ella). En ORDEN DE PRIORIDAD, cada uno con "porque": una frase de por qué ese básico, así, para ella.
 
 Llama siempre a report_manual con todos los campos.`;
 
 const PRENDA_BUSCABLE = {
   type: "object",
   properties: {
-    tipo: { type: "string", enum: TIPOS_BUSCABLES, description: "El tipo de prenda." },
+    tipo: { type: "string", enum: TIPOS_PARA_OUTFITS, description: "El tipo de prenda." },
     color: { type: "string", enum: COLORES_BUSCABLES, description: "El color de la prenda." },
     rasgos: {
       type: "array",
@@ -436,6 +451,7 @@ function herramienta(idsDelCloset: string[]): Anthropic.Tool {
 
 function limpiarPrenda(p: any): PrendaManual | null {
   const tipo = typeof p?.tipo === "string" ? p.tipo.trim() : "";
+  if (esAccesorio(tipo)) return null;
   const color = typeof p?.color === "string" ? p.color.trim() : "";
   if (!tipo) return null;
   const rasgos = Array.isArray(p?.rasgos)

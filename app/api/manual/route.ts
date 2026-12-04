@@ -3,6 +3,8 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { usuarioActual } from "@/lib/sesion";
 import { revisarCupo } from "@/lib/limites";
 import { contextoDe, registrar } from "@/lib/eventos";
+import { esAccesorio } from "@/lib/catalogo-tiendas";
+import { gustosDe } from "@/lib/gustos";
 import {
   adjuntarFotos,
   COLUMNAS_PERFIL,
@@ -51,12 +53,26 @@ async function prendasFavoritas(userId: string): Promise<PrendaDelClosetManual[]
 // en el catálogo real. La página no vuelve a preguntarle nada a
 // /api/catalogo.
 
+/**
+ * Los manuales armados antes de diciembre de 2026 pueden traer bolsos o
+ * joyería: ya no se muestran (pedido de Juliana).
+ */
+function sinAccesorios(m: ManualListo): ManualListo {
+  const ropa = <T extends { tipo: string }>(l: T[] | undefined) => (l ?? []).filter((p) => !esAccesorio(p.tipo));
+  return {
+    ...m,
+    outfits: (m.outfits ?? []).map((o) => ({ ...o, prendas: ropa(o.prendas) })).filter((o) => o.prendas.length > 0),
+    estilo: ropa(m.estilo),
+    basicos: ropa(m.basicos),
+  };
+}
+
 /** Lee manual_md como el objeto estructurado. null si no hay o está mal. */
 function parsearManual(manualMd: string | null): ManualListo | null {
   if (!manualMd) return null;
   try {
     const obj = JSON.parse(manualMd);
-    if (obj && typeof obj.texto === "string") return obj as ManualListo;
+    if (obj && typeof obj.texto === "string") return sinAccesorios(obj as ManualListo);
     return null;
   } catch {
     return null;
@@ -210,7 +226,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const crudo = await generarManual(r.datos, await prendasFavoritas(r.usuario.id));
+    const crudo = await generarManual({ ...r.datos, gustos: await gustosDe(r.usuario.id) }, await prendasFavoritas(r.usuario.id));
     // Se filtra ANTES de guardar: lo que queda en manual_md ya es solo
     // lo que de verdad existe en el catálogo, con sus fotos adjuntas.
     const manual = await adjuntarFotos(crudo, favoritas);

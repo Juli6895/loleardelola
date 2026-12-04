@@ -560,6 +560,17 @@ export const TIPOS_BUSCABLES = [
   "bolso", "cinturón", "aretes", "collar", "pulsera",
 ];
 
+// Accesorios: no se sugieren en el manual ni en las combinaciones del
+// clóset (diciembre de 2026, pedido de Juliana). Solo ropa y calzado.
+export const ACCESORIOS = new Set(["bolso", "cinturón", "aretes", "collar", "pulsera"]);
+export const TIPOS_PARA_OUTFITS = TIPOS_BUSCABLES.filter((t) => !ACCESORIOS.has(t));
+
+/** Si es un accesorio (con o sin tilde, en mayúsculas o no). */
+export function esAccesorio(tipo: string | null | undefined): boolean {
+  const t = (tipo ?? "").trim().toLowerCase();
+  return ACCESORIOS.has(t) || t === "cinturon" || t === "cartera";
+}
+
 // Lo que NO sale en Promociones ni en "Ver todo" (noviembre de 2026, a
 // pedido de Juliana): calzado y accesorios. Siguen en TIPOS_BUSCABLES
 // porque el manual y las combinaciones los sugieren para un outfit.

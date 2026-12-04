@@ -131,6 +131,9 @@ export const EVENTOS = [
   "cta_inicio_clic",
   "servicio_clic",
   "otras_secciones_clic",
+  // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
+  "consejo_visto",
+  "consejo_clic",
 
   // Filtros de Promociones: cuándo se abre el panel y qué se escoge
   // (props.filtro: marcas, talla o prenda; props.cantidad).

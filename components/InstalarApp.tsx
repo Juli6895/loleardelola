@@ -115,6 +115,7 @@ export default function InstalarApp() {
     <div
       role="dialog"
       aria-label="Instalar LoleardLola"
+      data-instalar-app
       className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-2xl border border-rosa-200 bg-white p-4 shadow-suave sm:bottom-5"
     >
       <div className="flex items-start gap-3">

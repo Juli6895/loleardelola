@@ -4,6 +4,7 @@ import { usuarioActual } from "@/lib/sesion";
 import { puedeVerCombinaciones } from "@/lib/limites";
 import { outfitConFotos } from "@/lib/combinaciones";
 import { COLUMNAS_PERFIL, datosDesdeFila } from "@/lib/manual-estilo";
+import { gustosDe } from "@/lib/gustos";
 import { contextoDe, registrar } from "@/lib/eventos";
 import type { ClosetCategory } from "@/types";
 
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
     .select(COLUMNAS_PERFIL)
     .eq("id", usuario.id)
     .maybeSingle();
-  const perfil = datosDesdeFila(fila ?? {});
+  const perfil = { ...datosDesdeFila(fila ?? {}), gustos: await gustosDe(usuario.id) };
   // Aparte: si la migración de marcas no se ha corrido, la columna no
   // existe y no debe tumbar la consulta del perfil.
   const { data: filaMarcas } = await sb

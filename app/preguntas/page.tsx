@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import AnotarVista from "@/components/AnotarVista";
 import { ENLACE_SUGERIR } from "@/lib/sugerir-comercio";
+import { INSTAGRAM } from "@/lib/secciones";
 import { BUSQUEDAS_MES_SIN_MEMBRESIA, CUPOS_MEMBRESIA, ME_GUSTA_GRATIS, PRECIOS, PRECIOS_NORMALES, TOPES } from "@/lib/planes";
 
 // Preguntas frecuentes, para todas las usuarias (en la página y en la
@@ -420,6 +421,10 @@ const GRUPOS: Array<{ titulo: string; preguntas: Pregunta[] }> = [
             Escríbenos a{" "}
             <a href={`mailto:${CORREO}`} className="font-medium text-rosa-600 underline">
               {CORREO}
+            </a>{" "}
+            o por Instagram a{" "}
+            <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="font-medium text-rosa-600 underline">
+              @loleardlola_
             </a>
             . Te respondemos lo antes posible.
           </p>
@@ -467,6 +472,10 @@ export default function PreguntasPage() {
           Escríbenos a{" "}
           <a href={`mailto:${CORREO}`} className="font-medium text-rosa-600 underline">
             {CORREO}
+          </a>{" "}
+          o síguenos en Instagram{" "}
+          <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="font-medium text-rosa-600 underline">
+            @loleardlola_
           </a>
         </p>
         <p className="mt-3 text-sm text-noche/60">

@@ -3,6 +3,8 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import Acompanante from "@/components/Acompanante";
+import { INSTAGRAM } from "@/lib/secciones";
 import Providers from "@/components/Providers";
 import InstalarApp from "@/components/InstalarApp";
 import ErroresGlobales from "@/components/ErroresGlobales";
@@ -86,9 +88,13 @@ export default function RootLayout({
               <a href="mailto:hola@loleardlola.com" className="hover:text-rosa-600 hover:underline">
                 hola@loleardlola.com
               </a>
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="hover:text-rosa-600 hover:underline">
+                Instagram @loleardlola_
+              </a>
             </p>
           </footer>
           <InstalarApp />
+          <Acompanante />
           <ErroresGlobales />
           <RevisarPagoPendiente />
         </Providers>

@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   buscarConFavoritasPrimero,
   COLORES_BUSCABLES,
-  TIPOS_BUSCABLES,
+  TIPOS_PARA_OUTFITS,
+  esAccesorio,
   type ProductoTienda,
 } from "./catalogo-tiendas";
 import { expediente, type DatosManual } from "./manual-estilo";
@@ -27,12 +28,14 @@ import { anotarConsumo } from "./costos";
 //
 // Va con Haiku primero (unas 20 veces más barato). En la prueba de
 // noviembre de 2026 armó outfits válidos y con el mismo estilo, pero con
-// menos piezas (4 en vez de 5) y casi sin accesorios: si arma menos de
+// menos piezas (4 en vez de 5): si arma menos de
 // MIN_PIEZAS o falla, se repite con Sonnet (ver conModeloBarato en
 // lib/garment-ai.ts).
 // =====================================================================
 
-const MIN_PIEZAS = 3;
+// Sin accesorios (diciembre de 2026), a un vestido le pueden bastar el
+// calzado y una capa: por eso 2.
+const MIN_PIEZAS = 2;
 
 const NOMBRE_CATEGORIA: Record<ClosetCategory, string> = {
   top: "una parte de arriba (blusa, camiseta, top)",
@@ -86,9 +89,9 @@ Te entregan su perfil ya resuelto (lo que quiere proyectar, su personalidad de e
 
 REGLAS:
 
-1. Lo que quiere proyectar MANDA. Usa los recursos que lo construyen y evita lo que lo desarma, según su perfil. Su personalidad de estilo decide el tono (qué tan estructurado, qué telas, qué accesorios). Su silueta decide los cortes. Su edad ajusta el detalle, no la calidad.
+1. Lo que quiere proyectar MANDA. Usa los recursos que lo construyen y evita lo que lo desarma, según su perfil. Su personalidad de estilo decide el tono (qué tan estructurado, qué telas). Su silueta decide los cortes. Su edad ajusta el detalle, no la calidad.
 
-2. Sugiere 3 a 5 prendas que completen el outfit, cada una de un tipo distinto entre sí y distinto al de la prenda que ya tiene (si tiene una camiseta, no sugieras otra parte de arriba salvo una capa encima, como blazer, chaqueta o cárdigan). Un outfit completo tiene al menos la otra mitad (arriba o abajo, si no es vestido), calzado y un accesorio o una capa.
+2. Sugiere 2 a 4 prendas que completen el outfit, cada una de un tipo distinto entre sí y distinto al de la prenda que ya tiene (si tiene una camiseta, no sugieras otra parte de arriba salvo una capa encima, como blazer, chaqueta o cárdigan). Un outfit completo tiene la otra mitad (arriba o abajo, si no es vestido), calzado y, si suma, una capa. NUNCA sugieras accesorios (bolsos, joyería, cinturones, gafas, gorras): solo ropa y calzado.
 
 3. Color: el outfit es coherente con la prenda que ya tiene. Decide una paleta de 2-3 colores que incluya el de su prenda, que le quede bien a su piel y cabello, y repártela. Si su prenda es estampada o de varios colores, lo demás va LISO, en uno de los colores del estampado o en un neutro.
 
@@ -125,11 +128,11 @@ const REPORT_TOOL: Anthropic.Tool = {
       },
       prendas: {
         type: "array",
-        description: "3 a 5 prendas que completan el outfit, de tipos distintos entre sí y distintos a la que ya tiene.",
+        description: "2 a 4 prendas (ropa y calzado, sin accesorios) que completan el outfit, de tipos distintos entre sí y distintos a la que ya tiene.",
         items: {
           type: "object",
           properties: {
-            tipo: { type: "string", enum: TIPOS_BUSCABLES, description: "El tipo de prenda." },
+            tipo: { type: "string", enum: TIPOS_PARA_OUTFITS, description: "El tipo de prenda." },
             color: { type: "string", enum: COLORES_BUSCABLES, description: "El color de la prenda." },
             rasgos: {
               type: "array",
@@ -154,7 +157,7 @@ const REPORT_TOOL: Anthropic.Tool = {
 function limpiarCombo(c: any): ComboSugerido | null {
   const tipo = typeof c?.tipo === "string" ? c.tipo.trim() : "";
   const color = typeof c?.color === "string" ? c.color.trim() : "";
-  if (!tipo) return null;
+  if (!tipo || esAccesorio(tipo)) return null;
   const rasgos = Array.isArray(c?.rasgos)
     ? c.rasgos.filter((r: unknown): r is string => typeof r === "string" && r.trim().length > 0).map((r: string) => r.trim())
     : [];

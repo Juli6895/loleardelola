@@ -60,8 +60,8 @@ async function desdeLaBase(): Promise<Promo[]> {
       if (!vigentes.has(f.dominio)) continue;
       // Las tiendas con solo algunos tipos de prenda (soloTipos).
       if (!tipoPermitido(f.dominio, f.tipo)) continue;
-      // Calzado y accesorios ya no salen (FUERA_DE_PROMOCIONES): lo que
-      // quedó guardado se salta de una vez, sin esperar la revisión.
+      // Los accesorios no salen (FUERA_DE_PROMOCIONES): lo que quedó
+      // guardado se salta de una vez, sin esperar la revisión.
       if (f.tipo && FUERA_DE_PROMOCIONES.has(f.tipo)) continue;
       promos.push({
         url: f.url,

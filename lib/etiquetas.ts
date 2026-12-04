@@ -50,6 +50,7 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
     etapa: "3. Promociones",
     etiquetas: [
       { evento: "promociones_visto", cuando: "Abre Promociones" },
+      { evento: "zapatos_visto", cuando: "Abre Zapatos" },
       { evento: "filtros_abiertos", cuando: "Abre el panel de Filtros" },
       { evento: "filtro_aplicado", cuando: "Cambia marcas, talla o tipo de prenda (props.filtro, props.cantidad)" },
       { evento: "promos_vista", cuando: "Cambia entre \"Solo promociones\" y \"Ver todo\"" },

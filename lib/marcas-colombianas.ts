@@ -20,6 +20,7 @@ export const MARCAS_COLOMBIANAS = new Set([
   "centricaropa.co", "mompossina.com", "juanashop.co", "lakapitalindomable.com.co", "superlindas.co",
   "elentari.co", "melaomimila.com", "mhorayma.com", "molgoa.com", "vidamia.co",
   "bionica.co", "lolarelola.com", "wanitta.com.co", "lemontree.com.co", "glokalstore.com",
+  "anyrosse.com", "floraypez.shop", "amadashop.shop", "essarastyle.com", "mariagracia.co", "calzadokadosh.com", "modacosmos.com",
   // WooCommerce
   "pepitaperez.co",
   // VTEX (Americanino nació en Italia, pero desde 1989 es de una empresa colombiana)

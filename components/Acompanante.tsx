@@ -54,6 +54,12 @@ const CONSEJOS: Consejo[] = [
     href: "/mi-closet",
   },
   {
+    id: "zapatos",
+    texto: "¿Buscas zapatos? Ahora tienen su propia sección, con las promociones de las tiendas de calzado.",
+    enlace: "Ver zapatos",
+    href: "/zapatos",
+  },
+  {
     id: "marcas",
     texto: "Escoge tus marcas favoritas y te mostramos primero sus promociones.",
     enlace: "Escoger marcas",
@@ -61,7 +67,7 @@ const CONSEJOS: Consejo[] = [
   },
 ];
 
-const PAGINAS = ["/", "/promociones", "/buscar"];
+const PAGINAS = ["/", "/promociones", "/zapatos", "/buscar"];
 const ESPERA_MS = 25_000;
 const VISIBLE_MS = 15_000;
 const CADA_MS = 12 * 3600_000;

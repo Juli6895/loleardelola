@@ -107,6 +107,7 @@ export const EVENTOS = [
   "preguntas_visto",
   "tendencias_visto",
   "promociones_visto",
+  "zapatos_visto",
   "pagina_error",
 
   // Promociones: se le acabó la prueba gratis y vio el aviso de la

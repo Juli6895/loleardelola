@@ -51,6 +51,12 @@ export type ConsultaPrenda = {
   rasgos: string[];
 };
 
+// Para la sección Zapatos (lib/calzado.ts). calzado: vende zapatos, sale
+// en "Ver todo" de Zapatos. soloCalzado: no vende ropa, no sale en "Ver
+// todo" de Promociones. tipoPorDefecto: el tipo de lo que no dice qué es
+// en el nombre (Essara solo hace sandalias: "Roma Beige").
+type ExtrasTienda = { calzado?: boolean; soloCalzado?: boolean; tipoPorDefecto?: string };
+
 type TiendaShopify = {
   plataforma: "shopify";
   dominio: string;
@@ -59,14 +65,14 @@ type TiendaShopify = {
   // Solo estos tipos de prenda (sin tildes, de TIPOS_BUSCABLES). Sin esto,
   // todos los que la app muestra.
   soloTipos?: string[];
-};
+} & ExtrasTienda;
 type TiendaVtex = {
   plataforma: "vtex";
   dominio: string;
   nombre: string;
   host?: string;
   soloTipos?: string[];
-};
+} & ExtrasTienda;
 // WooCommerce (WordPress): su API pública de la tienda,
 // /wp-json/wc/store/v1/products. No tiene buscador por similitud como
 // Shopify y VTEX: sale en promociones, "Ver todo" y los avisos, pero no
@@ -77,7 +83,7 @@ type TiendaWoo = {
   nombre: string;
   host?: string;
   soloTipos?: string[];
-};
+} & ExtrasTienda;
 // Tienda propia hecha a la medida (Next.js), con su catálogo público en
 // /api/storefront/catalog?page=N: 24 prendas por página, precios en pesos.
 // Pepita Pérez se pasó de WooCommerce a esto en noviembre de 2026. Como
@@ -88,7 +94,7 @@ type TiendaStorefront = {
   nombre: string;
   host?: string;
   soloTipos?: string[];
-};
+} & ExtrasTienda;
 type Tienda = TiendaShopify | TiendaVtex | TiendaWoo | TiendaStorefront;
 export type Plataforma = Tienda["plataforma"];
 
@@ -308,13 +314,24 @@ const TIENDAS: Tienda[] = [
   // para no cambiar el lote de revisión de las demás (ver LOTES).
   { plataforma: "shopify", dominio: "bionica.co", nombre: "Biónica" },
   // Lola Relola es sobre todo calzado (baletas, sandalias, mules).
-  { plataforma: "shopify", dominio: "lolarelola.com", host: "www.lolarelola.com", nombre: "Lola Relola" },
+  { plataforma: "shopify", dominio: "lolarelola.com", host: "www.lolarelola.com", nombre: "Lola Relola", calzado: true },
   // wanitta.com es la tienda de Estados Unidos y lleva a esta.
   { plataforma: "shopify", dominio: "wanitta.com.co", nombre: "Wanitta" },
   { plataforma: "shopify", dominio: "lemontree.com.co", nombre: "Lemon Tree" },
   // Básicos (camisetas, camibuzos, buzos). Mezcla hombre y mujer: lo de
   // hombre lo descarta ES_DE_HOMBRE_O_NINO.
   { plataforma: "shopify", dominio: "glokalstore.com", nombre: "Glokal" },
+  // Diciembre de 2026, a pedido de Juliana. Ropa:
+  { plataforma: "shopify", dominio: "anyrosse.com", nombre: "Any Rosse" },
+  { plataforma: "shopify", dominio: "floraypez.shop", nombre: "Flora & Pez" },
+  // Zapatos (sección Zapatos). amadashop.com.co lleva a amadashop.shop.
+  { plataforma: "shopify", dominio: "amadashop.shop", nombre: "Amada", soloCalzado: true },
+  { plataforma: "shopify", dominio: "essarastyle.com", nombre: "Essara", soloCalzado: true, tipoPorDefecto: "sandalia" },
+  { plataforma: "shopify", dominio: "mariagracia.co", nombre: "María Gracia", soloCalzado: true },
+  // Calzado y algo de ropa; Kadosh tiene línea de hombre (la descarta
+  // ES_DE_HOMBRE_O_NINO por "TENIS HOMBRE") y Cosmos, bolsos (accesorios).
+  { plataforma: "shopify", dominio: "calzadokadosh.com", nombre: "Kadosh", calzado: true },
+  { plataforma: "shopify", dominio: "modacosmos.com", nombre: "Cosmos", calzado: true },
 ];
 
 // Palabras que no ayudan a distinguir una prenda de otra.
@@ -571,12 +588,10 @@ export function esAccesorio(tipo: string | null | undefined): boolean {
   return ACCESORIOS.has(t) || t === "cinturon" || t === "cartera";
 }
 
-// Lo que NO sale en Promociones ni en "Ver todo" (noviembre de 2026, a
-// pedido de Juliana): calzado y accesorios. Siguen en TIPOS_BUSCABLES
-// porque el manual y las combinaciones los sugieren para un outfit.
-export const FUERA_DE_PROMOCIONES = new Set([
-  "tenis", "sandalia", "zapato", "bota", "bolso", "aretes", "collar", "pulsera",
-]);
+// Lo que NO sale en Promociones, Zapatos ni "Ver todo": los accesorios.
+// El calzado salía de aquí hasta diciembre de 2026; ahora tiene su propia
+// sección, Zapatos (lib/calzado.ts).
+export const FUERA_DE_PROMOCIONES = new Set(["bolso", "cinturon", "aretes", "collar", "pulsera"]);
 
 // Cómo más titulan las tiendas el mismo tipo. Gracies dice "Sweater".
 const SINONIMOS_DE_TIPO: Record<string, string[]> = {
@@ -611,6 +626,12 @@ const EN_INGLES: Record<string, string[]> = {
   chaqueta: ["jacket"],
   abrigo: ["coat"],
   enterizo: ["jumpsuit"],
+  // Calzado (diciembre de 2026): las tiendas de zapatos titulan con el
+  // estilo ("Tacón Georgina", "Carmela Flat", "Zueco Anastacia").
+  zapato: ["tacon", "pump", "baleta", "flat", "mocasin", "zueco", "mule", "oxford", "stiletto", "slingback", "loafer", "espadrilla", "cerrado"],
+  bota: ["botin", "botineta", "boot"],
+  sandalia: ["sandal", "chancla", "slide"],
+  tenis: ["tennis", "sneaker", "zapatilla", "deportivo"],
 };
 
 function patronesDeTipo(tipo: string): { inicio: RegExp; palabra: RegExp } {
@@ -1199,6 +1220,11 @@ export function tiendasConCatalogo(): Array<{ dominio: string; nombre: string; p
   return TIENDAS.map((t) => ({ dominio: t.dominio, nombre: t.nombre, plataforma: t.plataforma }));
 }
 
+/** Qué tiendas venden zapatos y cuáles solo zapatos (para "Ver todo"). */
+export function calzadoDeTiendas(): Map<string, { calzado: boolean; soloCalzado: boolean }> {
+  return new Map(TIENDAS.map((t) => [t.dominio, { calzado: !!(t.calzado || t.soloCalzado), soloCalzado: !!t.soloCalzado }]));
+}
+
 // =====================================================================
 // Para la revisión diaria de promociones (lib/promos-diarias.ts)
 // =====================================================================
@@ -1225,7 +1251,8 @@ export function clasificarPrenda(d: {
   tags: string[];
   descripcion: string;
 }): string | null {
-  const titulo_n = normalizar(d.titulo).trim();
+  // Sin emojis ni símbolos al comienzo ("💛 Sandalia Luma").
+  const titulo_n = normalizar(d.titulo).replace(/^[^a-z0-9]+/, "").trim();
   const clase_n = normalizar(d.clase);
   const meta_n = normalizar(`${d.clase} ${d.tags.join(" ")}`);
   const descripcion_n = normalizar(limpiarHtml(d.descripcion));
@@ -1245,6 +1272,7 @@ export function clasificarPrenda(d: {
     tipoPorOtroNombre(titulo_n) ??
     tipos.find((t) => patronesDeTipo(t).palabra.test(clase_n)) ??
     tipoDespuesDelNombre(titulo_n, tipos) ??
+    TIENDAS.find((t) => t.dominio === d.dominio)?.tipoPorDefecto ??
     null;
   return tipo && tipoPermitido(d.dominio, tipo) && !FUERA_DE_PROMOCIONES.has(tipo) ? tipo : null;
 }

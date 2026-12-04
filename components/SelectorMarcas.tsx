@@ -6,7 +6,7 @@ import SugerirComercio from "@/components/SugerirComercio";
 import BanderaColombia from "@/components/BanderaColombia";
 import { esColombiana } from "@/lib/marcas-colombianas";
 
-export type Marca = { dominio: string; nombre: string };
+export type Marca = { dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean };
 
 // La lista sale de /api/config; se pide una vez por visita.
 let pedida: Promise<Marca[]> | null = null;

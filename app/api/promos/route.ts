@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deLosTipos, facetas, filtrar, porMarca, todasLasPromos, type Promo } from "@/lib/promos-guardadas";
 import { estilosValidos } from "@/lib/estilo-prenda";
+import { seccionDe, vaEnSeccion } from "@/lib/calzado";
 
 // GET /api/promos
 //   ?tipos=vestido|blusa  → { relacionadas, marcas }: las de esas prendas
@@ -13,6 +14,8 @@ import { estilosValidos } from "@/lib/estilo-prenda";
 //   &marcas=a.com,b.co    → solo esas marcas ("Mis marcas" del menú).
 //   &prendas=vestido,jean → filtro de tipo de prenda de la página.
 //   &estilos=noche,fiesta → clima, momento y ocasión (lib/estilo-prenda.ts).
+//   &seccion=zapatos      → el calzado (sección Zapatos); sin esto, la
+//                           ropa (lib/calzado.ts).
 //   &tallas=S,M           → solo las que tienen esa talla disponible y
 //                           rebajada, con el precio de esa talla.
 // La respuesta principal trae además { facetas }: cuántas hay de cada
@@ -56,7 +59,8 @@ export async function GET(req: Request) {
   );
 
   try {
-    const guardadas = await todasLasPromos();
+    const seccion = seccionDe(params.get("seccion"));
+    const guardadas = (await todasLasPromos()).filter((p) => vaEnSeccion(p.tipo, seccion));
     const deMisMarcas = marcas.size > 0 ? guardadas.filter((p) => marcas.has(p.dominio)) : guardadas;
     const todas = filtrar(deMisMarcas, prendas, tallas, estilos);
     // Las tallas no viajan al navegador: ya se usaron para el precio.

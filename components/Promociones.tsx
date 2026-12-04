@@ -17,6 +17,7 @@ import {
   type FiltroMarcas,
 } from "@/lib/marcas-favoritas";
 import { cargarMarcas, FiltroDeMarcas, type Marca } from "@/components/SelectorMarcas";
+import { vaEnSeccion, type SeccionPromos } from "@/lib/calzado";
 import BanderaColombia from "@/components/BanderaColombia";
 import { esColombiana } from "@/lib/marcas-colombianas";
 import SugerirComercio from "@/components/SugerirComercio";
@@ -75,7 +76,7 @@ function descuento(p: ProductoTienda): number | null {
 const MARCAS_RELACIONADAS = 6;
 const MARCAS_OTRAS = 8;
 
-export default function Promociones({ tipos = [] }: { tipos?: string[] }) {
+export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: string[]; seccion?: SeccionPromos }) {
   const clave = tipos.join("|");
   // Las favoritas (corazón, en el menú) solo ordenan: salen primero. Qué
   // marcas se ven lo decide el filtro de marcas del panel.
@@ -86,11 +87,13 @@ export default function Promociones({ tipos = [] }: { tipos?: string[] }) {
   // Filtros: el tipo de prenda es de esta visita; la talla se guarda
   // para la próxima ("Mi talla", ver lib/tallas-favoritas.ts). El panel
   // lo abre el botón de rayitas de la barra (lib/filtros-promos.ts).
-  const prendas = usePrendasFiltro();
+  // El filtro de prenda se comparte entre Promociones y Zapatos: aquí
+  // cuentan solo los tipos de esta sección (un "vestido" no deja Zapatos vacía).
+  const prendas = usePrendasFiltro().filter((t) => vaEnSeccion(t, seccion));
   const misTallas = useTallasFavoritas();
   // Clima, momento y ocasión (lib/estilo-prenda.ts), también de esta visita.
   const estilos = useEstilosFiltro();
-  const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}`;
+  const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
   const conFiltros = marcasVisibles !== null || prendas.length > 0 || misTallas.length > 0 || estilos.length > 0;
   const acceso = useAccesoPromos();
   const vista = useVistaPromos();
@@ -164,7 +167,7 @@ export default function Promociones({ tipos = [] }: { tipos?: string[] }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="promos-titulo" className="font-display text-3xl text-noche sm:text-4xl">
-            Promociones
+            {seccion === "zapatos" ? "Zapatos" : "Promociones"}
           </h2>
           <p className="mt-1 text-sm text-noche/60">
             {vista === "promos"
@@ -181,7 +184,7 @@ export default function Promociones({ tipos = [] }: { tipos?: string[] }) {
       {panelAbierto && (
         <PanelFiltros onCerrar={cerrarPanel}>
           <Filtros
-            facetas={vista === "promos" ? (datos?.facetas ?? null) : facetasDeTodo(datos?.facetas ?? null)}
+            facetas={vista === "promos" ? (datos?.facetas ?? null) : facetasDeTodo(datos?.facetas ?? null, seccion)}
             conNumeros={vista === "promos"}
             prendas={prendas}
             onPrendas={guardarPrendas}
@@ -206,6 +209,8 @@ export default function Promociones({ tipos = [] }: { tipos?: string[] }) {
           filtroMarcas={filtroMarcas}
           filtros={filtros}
           onEscoger={() => setPanelAbierto(true)}
+          seccion={seccion}
+          conPromos={new Set((datos?.marcas ?? []).map((g) => g.dominio))}
         />
       )}
 
@@ -422,9 +427,11 @@ function SelectorVista({ vista }: { vista: VistaPromos }) {
 }
 
 /** En "Ver todo", el filtro ofrece todos los tipos (no solo los que hoy tienen promo). */
-function facetasDeTodo(f: Facetas | null): Facetas {
+function facetasDeTodo(f: Facetas | null, seccion: SeccionPromos = "ropa"): Facetas {
   return {
-    tipos: Object.keys(NOMBRE_TIPO).map((tipo) => ({ tipo, n: 0 })),
+    tipos: Object.keys(NOMBRE_TIPO)
+      .filter((tipo) => tipo !== "cinturon" && vaEnSeccion(tipo, seccion))
+      .map((tipo) => ({ tipo, n: 0 })),
     tallas: f?.tallas ?? [],
   };
 }
@@ -443,17 +450,33 @@ function VerTodo({
   filtroMarcas,
   filtros,
   onEscoger,
+  seccion,
+  conPromos,
 }: {
   marcasVisibles: string[] | null;
   favoritas: string[];
   filtroMarcas: FiltroMarcas;
   filtros: string;
   onEscoger: () => void;
+  seccion: SeccionPromos;
+  // Las marcas con promociones de esta sección hoy.
+  conPromos: Set<string>;
 }) {
   const [marcas, setMarcas] = useState<Marca[] | null>(null);
   useEffect(() => {
-    cargarMarcas().then(setMarcas);
-  }, []);
+    // En Zapatos, solo las tiendas que venden calzado (o que hoy tienen
+    // zapatos en promoción); en Promociones, todas menos las de solo
+    // zapatos. Así no se le pide el catálogo a tiendas que no tienen nada.
+    cargarMarcas().then((ms) =>
+      setMarcas(
+        ms.filter((m) =>
+          seccion === "zapatos" ? m.calzado || m.soloCalzado || conPromos.has(m.dominio) : !m.soloCalzado
+        )
+      )
+    );
+    // conPromos cambia de identidad en cada render: se mira su contenido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seccion, Array.from(conPromos).sort().join(",")]);
   const fav = new Set(favoritas);
   const lista =
     marcas &&
@@ -744,13 +767,14 @@ function PanelFiltros({ onCerrar, children }: { onCerrar: () => void; children: 
 }
 
 // Cómo se ve cada tipo en los botones (en plural). Es también la lista de
-// opciones de "Ver todo" (facetasDeTodo): sin calzado ni accesorios, que
-// ya no salen en Promociones (FUERA_DE_PROMOCIONES en catalogo-tiendas).
+// opciones de "Ver todo" (facetasDeTodo), según la sección: la ropa en
+// Promociones y el calzado en Zapatos (lib/calzado.ts).
 const NOMBRE_TIPO: Record<string, string> = {
   blusa: "Blusas", camisa: "Camisas", camiseta: "Camisetas", top: "Tops", body: "Bodys", buzo: "Buzos",
   sueter: "Suéteres", cardigan: "Cárdigans", chaqueta: "Chaquetas", blazer: "Blazers", abrigo: "Abrigos",
   chaleco: "Chalecos", pantalon: "Pantalones", jean: "Jeans", falda: "Faldas", short: "Shorts",
   vestido: "Vestidos", enterizo: "Enterizos", conjunto: "Conjuntos", cinturon: "Cinturones",
+  tenis: "Tenis", sandalia: "Sandalias", zapato: "Zapatos", bota: "Botas",
 };
 
 function Boton({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: React.ReactNode }) {

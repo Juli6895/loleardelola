@@ -10,11 +10,12 @@ import SelectorMarcas from "@/components/SelectorMarcas";
 import BotonFiltrosPromos from "@/components/BotonFiltrosPromos";
 
 // En este orden, a pedido de Juliana (arriba y en el menú ☰):
-// Promociones, Buscar, Mis outfits, Mi perfil, Mi manual, Mi clóset, Membresía, Mis marcas
+// Promociones, Zapatos, Buscar, Mis outfits, Mi perfil, Mi manual, Mi clóset, Membresía, Mis marcas
 // favoritas, Preguntas y Salir. "Mis marcas favoritas" no es una página
 // sino un panel, por eso va entre las dos listas.
 const LINKS = [
   { href: "/promociones", label: "Promociones" },
+  { href: "/zapatos", label: "Zapatos" },
   { href: "/buscar", label: "Buscar" },
   { href: "/mis-outfits", label: "Mis outfits" },
   { href: "/mi-perfil", label: "Mi perfil" },

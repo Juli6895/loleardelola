@@ -36,6 +36,7 @@ type Evento = {
 const SECCIONES = [
   { clave: "inicio", nombre: "Inicio", evento: "inicio_visto" },
   { clave: "promociones", nombre: "Promociones", evento: "promociones_visto" },
+  { clave: "zapatos", nombre: "Zapatos", evento: "zapatos_visto" },
   { clave: "buscar", nombre: "Buscar", evento: "buscar_visto" },
   { clave: "closet", nombre: "Mi clóset", evento: "closet_visto" },
   { clave: "perfil", nombre: "Mi perfil", evento: "perfil_visto" },

@@ -1,3 +1,4 @@
+import { tallasQueAplican } from "./calzado";
 import { cumpleEstilos, estilosDe, GRUPO_DE, type Estilo } from "./estilo-prenda";
 import { supabaseAdmin } from "./supabase";
 import {
@@ -137,9 +138,14 @@ export function filtrar(promos: Promo[], tipos: string[], tallas: string[], esti
   // Clima, momento y ocasión: por el nombre de la prenda (lib/estilo-prenda.ts).
   const conTipo = estilos.length > 0 ? deTipo.filter((p) => cumpleEstilos(estilosDe(p.titulo, p.tipo), estilos)) : deTipo;
   if (tallas.length === 0) return conTipo;
-  const buscadas = new Set(tallas);
   const salida: Promo[] = [];
   for (const p of conTipo) {
+    // A los zapatos, las tallas de zapato; a la ropa, las de ropa (lib/calzado.ts).
+    const buscadas = new Set(tallasQueAplican(p.tipo, tallas));
+    if (buscadas.size === 0) {
+      salida.push(p);
+      continue;
+    }
     const sirven = (p.tallas ?? []).filter((t) => buscadas.has(t.t) && t.a && porcentaje(t.p, t.a) > MINIMO);
     if (sirven.length === 0) continue;
     const t = sirven.reduce((x, y) => (y.p < x.p ? y : x));
@@ -172,6 +178,8 @@ export function facetas(promos: Promo[], tipos: string[], tallas: string[], esti
   }
   for (const p of filtrar(promos, tipos, [], estilos)) {
     for (const t of p.tallas ?? []) {
+      // Las de zapato se cuentan en zapatos y las de ropa en ropa (un jean 36 no es un 36 de zapato).
+      if (tallasQueAplican(p.tipo, [t.t]).length === 0) continue;
       if (t.a && porcentaje(t.p, t.a) > MINIMO) porTalla.set(t.t, (porTalla.get(t.t) ?? 0) + 1);
     }
   }

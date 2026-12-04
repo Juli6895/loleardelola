@@ -238,7 +238,7 @@ const TIENDAS: Tienda[] = [
   // país (Colombia/México/Perú) y cada uno sirve un catálogo DISTINTO.
   // Sin el "co." se sugerían prendas de otro país. Se quitó en septiembre
   // por precios altos y Juliana la volvió a pedir en octubre de 2026.
-  { plataforma: "shopify", dominio: "co.malvaonline.com", nombre: "Malva" },
+  { plataforma: "shopify", dominio: "co.malvaonline.com", nombre: "Malva", calzado: true },
   // VTEX no entrega el catálogo entero: se le pregunta por término. Por
   // eso va por otro camino, sin caché de catálogo.
   { plataforma: "vtex", dominio: "colorblue.com", nombre: "Color Blue" },

@@ -29,11 +29,6 @@ export const SECCIONES: Seccion[] = [
     texto: "Las rebajas de más del 10% de todas las tiendas, en tallas disponibles. O todo lo nuevo de tus marcas.",
   },
   {
-    href: "/zapatos",
-    nombre: "Zapatos",
-    texto: "Las promociones de las tiendas de calzado: tenis, sandalias, zapatos y botas. O todo lo nuevo.",
-  },
-  {
     href: "/buscar",
     nombre: "Buscar",
     texto: "Pega un pin de Pinterest o sube la foto de un outfit: buscamos cada prenda en tiendas de Colombia, con foto y precio.",

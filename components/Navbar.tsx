@@ -15,7 +15,6 @@ import BotonFiltrosPromos from "@/components/BotonFiltrosPromos";
 // sino un panel, por eso va entre las dos listas.
 const LINKS = [
   { href: "/promociones", label: "Promociones" },
-  { href: "/zapatos", label: "Zapatos" },
   { href: "/buscar", label: "Buscar" },
   { href: "/mis-outfits", label: "Mis outfits" },
   { href: "/mi-perfil", label: "Mi perfil" },

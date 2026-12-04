@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deLosTipos, facetas, filtrar, porMarca, todasLasPromos, type Promo } from "@/lib/promos-guardadas";
 import { estilosValidos } from "@/lib/estilo-prenda";
+import { cumplePrecio, rangosValidos } from "@/lib/precio-filtro";
 import { seccionDe, tallaDeSeccion, vaEnSeccion } from "@/lib/calzado";
 
 // GET /api/promos
@@ -55,6 +56,8 @@ export async function GET(req: Request) {
   // Solo las tallas de la sección (en Zapatos, 35 a 42; ver lib/calzado.ts).
   const tallas = lista("tallas").filter((t) => tallaDeSeccion(t, seccionDe(params.get("seccion"))));
   const estilos = estilosValidos(lista("estilos"));
+  // &precios=hasta-100,mas-300 → rangos de lib/precio-filtro.ts.
+  const precios = rangosValidos(lista("precios"));
   const marcas = new Set(
     (params.get("marcas") ?? "")
       .split(",")
@@ -70,7 +73,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ marcas: Array.from(new Set(guardadas.map((p) => p.dominio))) }, { headers: { "Cache-Control": CACHE } });
     }
     const deMisMarcas = marcas.size > 0 ? guardadas.filter((p) => marcas.has(p.dominio)) : guardadas;
-    const todas = filtrar(deMisMarcas, prendas, tallas, estilos);
+    // El precio se mira después de la talla: con talla, el precio es el de esa talla.
+    const todas = filtrar(deMisMarcas, prendas, tallas, estilos).filter((p) => cumplePrecio(p.precioCop, precios));
     // Las tallas no viajan al navegador: ya se usaron para el precio.
     const sinTallas = (p: Promo) => {
       const { tallas: _t, ...resto } = p;
@@ -91,7 +95,7 @@ export async function GET(req: Request) {
     return json({
       relacionadas: tipos.length > 0 ? grupos(deLosTipos(todas, tipos)) : [],
       marcas: grupos(todas),
-      facetas: facetas(deMisMarcas, prendas, tallas, estilos),
+      facetas: facetas(deMisMarcas.filter((p) => cumplePrecio(p.precioCop, precios)), prendas, tallas, estilos),
     });
   } catch (e) {
     console.error("[api/promos] falló:", e);

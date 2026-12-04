@@ -55,9 +55,9 @@ const CONSEJOS: Consejo[] = [
   },
   {
     id: "zapatos",
-    texto: "¿Buscas zapatos? Ahora tienen su propia sección, con las promociones de las tiendas de calzado.",
-    enlace: "Ver zapatos",
-    href: "/zapatos",
+    texto: "¿Buscas zapatos? Ahora están en Promociones: en Filtros escoge tenis, sandalias, zapatos o botas, y tu talla.",
+    enlace: "Ver filtros",
+    href: "/promociones?filtros=1",
   },
   {
     id: "marcas",
@@ -67,7 +67,7 @@ const CONSEJOS: Consejo[] = [
   },
 ];
 
-const PAGINAS = ["/", "/promociones", "/zapatos", "/buscar"];
+const PAGINAS = ["/", "/promociones", "/buscar"];
 const ESPERA_MS = 25_000;
 const VISIBLE_MS = 15_000;
 const CADA_MS = 12 * 3600_000;

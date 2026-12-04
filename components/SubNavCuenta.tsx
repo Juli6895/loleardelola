@@ -15,7 +15,6 @@ import { usePathname } from "next/navigation";
 // Mismo orden que el navbar (components/Navbar.tsx).
 const PESTANAS = [
   { href: "/promociones", label: "Promociones" },
-  { href: "/zapatos", label: "Zapatos" },
   { href: "/buscar", label: "Buscar" },
   { href: "/mis-outfits", label: "Mis outfits" },
   { href: "/mi-perfil", label: "Mi perfil" },

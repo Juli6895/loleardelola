@@ -18,6 +18,27 @@ type Seguimiento = {
 
 const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
+/**
+ * Cuánto suman, a precio de hoy, las prendas con corazón (diciembre de
+ * 2026, pedido de Juliana), y cuánto menos que cuando las marcó.
+ */
+function Total({ lista }: { lista: Seguimiento[] }) {
+  const hoy = lista.reduce((s, x) => s + (x.precio_ultimo || 0), 0);
+  const antes = lista.reduce((s, x) => s + (x.precio_inicial || 0), 0);
+  const ahorro = antes - hoy;
+  return (
+    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 rounded-2xl bg-rosa-50/70 px-4 py-3">
+      <p className="text-sm text-noche/70">
+        Total de tus {lista.length === 1 ? "prenda" : `${lista.length} prendas`} con corazón
+      </p>
+      <p className="text-right">
+        <span className="font-display text-2xl tabular-nums text-noche">{pesos(hoy)}</span>
+        {ahorro > 0 && <span className="block text-xs text-rosa-600">{pesos(ahorro)} menos que cuando las marcaste</span>}
+      </p>
+    </div>
+  );
+}
+
 /** Las prendas con "Avísame si baja", con el precio de cuando las marcó y el de hoy. */
 export default function MisAvisos() {
   const [lista, setLista] = useState<Seguimiento[] | null>(null);
@@ -99,6 +120,7 @@ export default function MisAvisos() {
           })}
         </ul>
       )}
+      {lista.length > 0 && <Total lista={lista} />}
     </section>
   );
 }

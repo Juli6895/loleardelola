@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchConDispositivo } from "./device-id";
 import { anotar } from "./use-evento";
 import { estilosValidos, type Estilo } from "./estilo-prenda";
+import { rangosValidos, type RangoPrecio } from "./precio-filtro";
 
 // =====================================================================
 // Lo que comparten la barra de arriba y las promociones
@@ -100,6 +101,41 @@ export function useEstilosFiltro(): Estilo[] {
     return () => window.removeEventListener(ESTILOS_CAMBIARON, actualizar);
   }, []);
   return estilos;
+}
+
+// El precio (lib/precio-filtro.ts): de esta visita, como el tipo de prenda.
+const CLAVE_PRECIOS = "loleardelola:precios";
+const PRECIOS_CAMBIARON = "loleardelola:precios-cambiaron";
+
+function leerPrecios(): RangoPrecio[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CLAVE_PRECIOS) ?? "[]");
+    return Array.isArray(v) ? rangosValidos(v.filter((x) => typeof x === "string")) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarPrecios(precios: RangoPrecio[]): void {
+  try {
+    sessionStorage.setItem(CLAVE_PRECIOS, JSON.stringify(Array.from(new Set(precios))));
+  } catch {
+    // Sin almacenamiento: el filtro dura lo que dure la página.
+  }
+  window.dispatchEvent(new Event(PRECIOS_CAMBIARON));
+  anotar("filtro_aplicado", { filtro: "precio", cantidad: new Set(precios).size });
+}
+
+/** Los rangos de precio escogidos en esta visita (vacío = todos). */
+export function usePreciosFiltro(): RangoPrecio[] {
+  const [precios, setPrecios] = useState<RangoPrecio[]>([]);
+  useEffect(() => {
+    const actualizar = () => setPrecios(leerPrecios());
+    actualizar();
+    window.addEventListener(PRECIOS_CAMBIARON, actualizar);
+    return () => window.removeEventListener(PRECIOS_CAMBIARON, actualizar);
+  }, []);
+  return precios;
 }
 
 export type AccesoPromos = { permitido: boolean; plan: "anonimo" | "gratis" | "membresia"; hasta: string | null };

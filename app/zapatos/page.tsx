@@ -1,27 +1,8 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import Promociones from "@/components/Promociones";
-import SubNavCuenta from "@/components/SubNavCuenta";
-import EncabezadoSeccion from "@/components/EncabezadoSeccion";
-import AnotarVista from "@/components/AnotarVista";
-
-// Zapatos (diciembre de 2026, pedido de Juliana): las promociones y el
-// "Ver todo" del calzado, aparte de la ropa. Es la misma página de
-// Promociones con la sección "zapatos" (lib/calzado.ts): mismos filtros,
-// mismas marcas favoritas y el mismo corazón para el aviso de rebaja.
+// Zapatos tuvo su propia página unos días (diciembre de 2026). Juliana
+// los quiso de vuelta en Promociones, con los zapatos en los filtros: quien
+// llegue aquí por un enlace viejo pasa a Promociones con el panel abierto.
 export default function ZapatosPage() {
-  return (
-    <div className="mx-auto max-w-6xl">
-      <SubNavCuenta />
-      <AnotarVista nombre="zapatos_visto" />
-      <div className="mb-8">
-        <EncabezadoSeccion
-          titulo="Tus zapatos favoritos,"
-          destacado="de todas las tiendas en una sola página"
-          frase="Tenis, sandalias, zapatos y botas. Dale corazón a los que te gustan y te avisamos cuando bajen de precio."
-        />
-      </div>
-      <Promociones seccion="zapatos" />
-    </div>
-  );
+  redirect("/promociones?filtros=1");
 }

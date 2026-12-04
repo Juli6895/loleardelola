@@ -1,4 +1,4 @@
-import { vaEnSeccion, type SeccionPromos } from "./calzado";
+import { tallasQueAplican, vaEnSeccion, type SeccionPromos } from "./calzado";
 import {
   enColombia,
   POR_PAGINA_STOREFRONT,
@@ -23,6 +23,7 @@ import {
 } from "./promos-diarias";
 import type { Promo } from "./promos-guardadas";
 import { cumpleEstilos, estilosDe, type Estilo } from "./estilo-prenda";
+import { cumplePrecio, type RangoPrecio } from "./precio-filtro";
 
 // =====================================================================
 // "Ver todo" en Promociones: todas las prendas de una marca
@@ -79,21 +80,31 @@ async function paginaVtex(t: Tienda, n: number): Promise<ProductoVtex[] | null> 
  * enlace son los de la talla escogida más económica, igual que en las
  * promos (lib/promos-guardadas.ts).
  */
-function aPromo(f: Fila, tipos: Set<string>, tallas: Set<string>, estilos: Estilo[] = [], seccion: SeccionPromos = "ropa"): Promo | null {
+function aPromo(
+  f: Fila,
+  tipos: Set<string>,
+  tallas: Set<string>,
+  estilos: Estilo[] = [],
+  seccion: SeccionPromos = "ropa",
+  precios: RangoPrecio[] = []
+): Promo | null {
   if (!vaEnSeccion(f.tipo, seccion)) return null;
   if (tipos.size > 0 && !tipos.has(f.tipo)) return null;
   if (estilos.length > 0 && !cumpleEstilos(estilosDe(f.titulo, f.tipo), estilos)) return null;
   let precio = f.precio_cop;
   let antes = f.precio_antes_cop;
   let url = f.url;
-  if (tallas.size > 0) {
-    const sirven = (f.tallas ?? []).filter((t) => tallas.has(t.t));
+  // A los zapatos, las tallas de zapato; a la ropa, las de ropa (lib/calzado.ts).
+  const aplican = new Set(tallasQueAplican(f.tipo, tallas));
+  if (aplican.size > 0) {
+    const sirven = (f.tallas ?? []).filter((t) => aplican.has(t.t));
     if (sirven.length === 0) return null;
     const t = sirven.reduce((x, y) => (y.p < x.p ? y : x));
     precio = t.p;
     antes = t.a;
     url = f.url.split("?")[0] + t.q;
   }
+  if (!cumplePrecio(precio, precios)) return null;
   return {
     url,
     dominio: f.dominio,
@@ -113,7 +124,8 @@ export async function prendasDeLaMarca(
   tipos: string[],
   tallas: string[],
   estilos: Estilo[] = [],
-  seccion: SeccionPromos = "ropa"
+  seccion: SeccionPromos = "ropa",
+  precios: RangoPrecio[] = []
 ): Promise<PaginaMarca> {
   const t = tiendasParaPromos().find((x) => x.dominio === dominio);
   if (!t) return { prendas: [], siguiente: null };
@@ -142,7 +154,7 @@ export async function prendasDeLaMarca(
             : t.plataforma === "storefront"
               ? filaStorefront(t, p as ProductoStorefront, null)
               : filaVtex(t, p as ProductoVtex, null);
-      const promo = f && aPromo(f, buscados, conTalla, estilos, seccion);
+      const promo = f && aPromo(f, buscados, conTalla, estilos, seccion, precios);
       // VTEX repite prendas entre páginas.
       if (promo && !salida.has(promo.url.split("?")[0])) salida.set(promo.url.split("?")[0], promo);
     }

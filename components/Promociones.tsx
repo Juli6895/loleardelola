@@ -17,18 +17,21 @@ import {
   type FiltroMarcas,
 } from "@/lib/marcas-favoritas";
 import { cargarMarcas, FiltroDeMarcas, type Marca } from "@/components/SelectorMarcas";
-import { tallaDeSeccion, TALLAS_ZAPATO, vaEnSeccion, type SeccionPromos } from "@/lib/calzado";
+import { TALLAS_ZAPATO, vaEnSeccion, type SeccionPromos } from "@/lib/calzado";
 import BanderaColombia from "@/components/BanderaColombia";
 import { esColombiana } from "@/lib/marcas-colombianas";
 import SugerirComercio from "@/components/SugerirComercio";
 import { esTallaDeLetra, guardarTallas, ordenarTallas, useTallasFavoritas } from "@/lib/tallas-favoritas";
 import FiltrosEstilo from "@/components/FiltrosEstilo";
 import type { Estilo } from "@/lib/estilo-prenda";
+import { RANGOS_PRECIO, type RangoPrecio } from "@/lib/precio-filtro";
 import {
   guardarEstilos,
+  guardarPrecios,
   guardarPrendas,
   guardarVista,
   useEstilosFiltro,
+  usePreciosFiltro,
   useAccesoPromos,
   useAlAbrirFiltros,
   usePrendasFiltro,
@@ -90,18 +93,15 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
   // El filtro de prenda se comparte entre Promociones y Zapatos: aquí
   // cuentan solo los tipos de esta sección (un "vestido" no deja Zapatos vacía).
   const prendas = usePrendasFiltro().filter((t) => vaEnSeccion(t, seccion));
-  // Una sola lista guardada ("Mi talla"): en Zapatos cuentan las de zapato
-  // (35 a 42) y en Promociones las de ropa.
-  const todasMisTallas = useTallasFavoritas();
-  const misTallas = todasMisTallas.filter((t) => tallaDeSeccion(t, seccion));
-  const guardarMisTallas = useCallback(
-    (nuevas: string[]) => guardarTallas([...todasMisTallas.filter((t) => !tallaDeSeccion(t, seccion)), ...nuevas]),
-    [todasMisTallas, seccion]
-  );
+  // Una sola lista guardada ("Mi talla"), con las de ropa y las de zapato
+  // (35 a 42): a cada prenda le aplican las suyas (lib/calzado.ts).
+  const misTallas = useTallasFavoritas();
   // Clima, momento y ocasión (lib/estilo-prenda.ts), también de esta visita.
   const estilos = useEstilosFiltro();
-  const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
-  const conFiltros = marcasVisibles !== null || prendas.length > 0 || misTallas.length > 0 || estilos.length > 0;
+  // El precio (lib/precio-filtro.ts), también de esta visita.
+  const precios = usePreciosFiltro();
+  const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${precios.length > 0 ? `&precios=${encodeURIComponent(precios.join(","))}` : ""}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
+  const conFiltros = marcasVisibles !== null || prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0;
   const acceso = useAccesoPromos();
   const vista = useVistaPromos();
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -196,9 +196,10 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
             prendas={prendas}
             onPrendas={guardarPrendas}
             tallas={misTallas}
-            onTallas={guardarMisTallas}
+            onTallas={guardarTallas}
             seccion={seccion}
           />
+          <FiltroPrecio precios={precios} onPrecios={guardarPrecios} />
           <div className="mt-4">
             <FiltrosEstilo
               estilos={estilos}
@@ -223,9 +224,9 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         />
       )}
 
-      {vista === "promos" && vacio && (prendas.length > 0 || misTallas.length > 0 || estilos.length > 0) && (
+      {vista === "promos" && vacio && (prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0) && (
         <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
-          No hay promociones con esos filtros hoy. Prueba con otra prenda, talla u ocasión.
+          No hay promociones con esos filtros hoy. Prueba con otra prenda, talla, precio u ocasión.
         </p>
       )}
 
@@ -473,13 +474,11 @@ function VerTodo({
 }) {
   const [marcas, setMarcas] = useState<Marca[] | null>(null);
   useEffect(() => {
-    // En Zapatos, solo las tiendas que venden calzado (o que hoy tienen
-    // zapatos en promoción); en Promociones, todas menos las de solo
-    // zapatos. Así no se le pide el catálogo a tiendas que no tienen nada.
+    // En Promociones van todas, también las de solo zapatos.
     cargarMarcas().then((ms) =>
       setMarcas(
         ms.filter((m) =>
-          seccion === "zapatos" ? m.calzado || m.soloCalzado || conPromos.has(m.dominio) : !m.soloCalzado
+          seccion === "zapatos" ? m.calzado || m.soloCalzado || conPromos.has(m.dominio) : true
         )
       )
     );
@@ -802,6 +801,29 @@ function Boton({ activo, onClick, children }: { activo: boolean; onClick: () => 
 }
 
 /**
+ * El filtro por precio (lib/precio-filtro.ts), para ropa y zapatos. Se
+ * puede escoger más de un rango; dura lo que dure la visita.
+ */
+function FiltroPrecio({ precios, onPrecios }: { precios: RangoPrecio[]; onPrecios: (p: RangoPrecio[]) => void }) {
+  const alternar = (r: RangoPrecio) => onPrecios(precios.includes(r) ? precios.filter((x) => x !== r) : [...precios, r]);
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-noche/50">Precio</p>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+        <Boton activo={precios.length === 0} onClick={() => onPrecios([])}>
+          Todos
+        </Boton>
+        {RANGOS_PRECIO.map((r) => (
+          <Boton key={r.rango} activo={precios.includes(r.rango)} onClick={() => alternar(r.rango)}>
+            {r.nombre}
+          </Boton>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Filtros de tipo de prenda y talla. La prenda se escoge para esta
  * visita; la talla queda guardada ("Mi talla") y se cambia aquí mismo
  * cuando quiera. Los números dicen cuántas promos hay con cada uno.
@@ -847,15 +869,13 @@ function Filtros({
   const alternar = (lista: string[], x: string) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x]);
   const cuantasTalla = new Map(facetas.tallas.map((t) => [t.talla, t.n]));
   // Las escogidas siempre se ven, aunque hoy no tengan promos.
-  // En Zapatos, siempre del 35 al 42 (pedido de Juliana), haya o no promos
-  // de esa talla hoy. En Promociones, las de ropa que traen las promos.
-  const todasTallas =
-    seccion === "zapatos"
-      ? TALLAS_ZAPATO
-      : ordenarTallas(Array.from(new Set([...facetas.tallas.map((t) => t.talla).filter((t) => tallaDeSeccion(t, "ropa")), ...tallas])));
-  const letras = seccion === "zapatos" ? TALLAS_ZAPATO : todasTallas.filter(esTallaDeLetra);
+  // Las de zapato van aparte y siempre del 35 al 42 (pedido de Juliana),
+  // haya o no promos de esa talla hoy. Las de ropa, las que traen las promos.
+  const deRopa = (t: string) => !TALLAS_ZAPATO.includes(t);
+  const todasTallas = ordenarTallas(Array.from(new Set([...facetas.tallas.map((t) => t.talla), ...tallas].filter(deRopa))));
+  const letras = seccion === "zapatos" ? [] : todasTallas.filter(esTallaDeLetra);
   const numeros = seccion === "zapatos" ? [] : todasTallas.filter((t) => !esTallaDeLetra(t));
-  const numeroEscogido = tallas.some((t) => !esTallaDeLetra(t));
+  const numeroEscogido = tallas.some((t) => deRopa(t) && !esTallaDeLetra(t));
 
   return (
     <div className="space-y-4">
@@ -909,6 +929,16 @@ function Filtros({
             ))}
           </div>
         )}
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-noche/50">Talla de zapato</p>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+          {TALLAS_ZAPATO.map((t) => (
+            <Boton key={t} activo={tallas.includes(t)} onClick={() => onTallas(alternar(tallas, t))}>
+              {t} {conNumeros && <span className="opacity-60">{cuantasTalla.get(t) ?? 0}</span>}
+            </Boton>
+          ))}
+        </div>
       </div>
     </div>
   );

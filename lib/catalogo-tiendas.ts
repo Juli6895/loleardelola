@@ -1,3 +1,4 @@
+import { esCalzado } from "./calzado";
 import { detallesEn, patronesDe } from "./detalles-distintivos";
 import { consultaDeForma, formaPedida, puntosDeForma } from "./forma-prendas";
 
@@ -354,7 +355,7 @@ const ES_DE_HOMBRE_O_NINO =
 // mira el título y la clasificación; en los tags aparece "swimwear"
 // hasta en las prendas de ropa normal de esas tiendas.
 const ES_DE_BANO_O_INTERIOR =
-  /\b(vestidos? de bano|trajes? de bano|bikinis?|trikinis?|swimsuits?|brasier(es)?|bralettes?|pantys?|tangas?|cacheteros?|fajas?|reductor(a|es|as)?|lenceria|ropa interior)\b/;
+  /\b(vestidos? de bano|trajes? de bano|bikinis?|trikinis?|swimsuits?|brasier(es)?|bralettes?|bras?|sujetador(es)?|pantys?|tangas?|cacheteros?|fajas?|reductor(a|es|as)?|lenceria|ropa interior)\b/;
 
 /** Minúsculas y sin tildes, para que "satén" empareje con "saten". */
 function normalizar(texto: string): string {
@@ -631,7 +632,8 @@ const EN_INGLES: Record<string, string[]> = {
   zapato: ["tacon", "pump", "baleta", "flat", "mocasin", "zueco", "mule", "oxford", "stiletto", "slingback", "loafer", "espadrilla", "cerrado"],
   bota: ["botin", "botineta", "boot"],
   sandalia: ["sandal", "chancla", "slide"],
-  tenis: ["tennis", "sneaker", "zapatilla", "deportivo"],
+  // "deportivo" no: "Bra deportivo", "Leggin deportivo" (diciembre de 2026).
+  tenis: ["tennis", "sneaker", "zapatilla"],
 };
 
 function patronesDeTipo(tipo: string): { inicio: RegExp; palabra: RegExp } {
@@ -1259,6 +1261,9 @@ export function clasificarPrenda(d: {
   if (!/\s/.test(titulo_n)) return null;
   if (ES_DE_HOMBRE_O_NINO.test(titulo_n + " " + meta_n + " " + descripcion_n)) return null;
   if (ES_DE_BANO_O_INTERIOR.test(titulo_n + " " + clase_n)) return null;
+  // Gorras, medias, anillos...: no son ropa ni calzado, diga lo que diga
+  // la clasificación de la tienda (American Eagle: "Gorra Trucker").
+  if (NO_ES_ROPA_AL_INICIO.test(titulo_n)) return null;
   // Esprit: el código interno con H es de hombre (ver buscarShopify).
   if (d.dominio === "esprit.com.co") {
     const codigo = d.tags.find((tag) => /^\d{3}[A-Z]\d{3}$/.test(tag));
@@ -1288,7 +1293,7 @@ const OTROS_NOMBRES: Array<[RegExp, string]> = [
   [/^(overalls?|jumpsuits?|monos?|bragas?)\b/, "enterizo"],
   [/^(tank tops?|crop tops?|corsets?|corses?|bustiers?)\b/, "top"],
   [/^(baby tees?|polos?|t-?shirts?)\b/, "camiseta"],
-  [/^(leggings?|joggers?|palazzos?|culottes?)\b/, "pantalon"],
+  [/^(leggings?|leggins?|joggers?|palazzos?|culottes?|bikers?)\b/, "pantalon"],
   [/^(kimonos?|ruanas?)\b/, "cardigan"],
   [/^tejidos?\b/, "sueter"],
 ];
@@ -1304,7 +1309,7 @@ function tipoPorOtroNombre(titulo: string): string | null {
 }
 
 const NO_ES_ROPA_AL_INICIO =
-  /^(anillos?|gorras?|gorros?|boinas?|bucket|medias?|calcetines|fundas?|cases?|correas?|morral(es)?|billeteras?|cartucheras?|rinoneras?|mochilas?|bonos?|toallas?|charms?|chockers?|ear cuffs?|llaveros?|perfumes?|aromas?|velas?)\b/;
+  /^(anillos?|gorras?|gorros?|boinas?|bucket|medias?|calcetin(es)?|fundas?|cases?|correas?|morral(es)?|billeteras?|cartucheras?|rinoneras?|mochilas?|bonos?|toallas?|charms?|chockers?|ear cuffs?|llaveros?|perfumes?|aromas?|velas?)\b/;
 
 /**
  * Títulos que empiezan con el nombre de la prenda y después dicen qué es:
@@ -1316,7 +1321,8 @@ function tipoDespuesDelNombre(titulo: string, tipos: string[]): string | null {
   const palabras = titulo.trim().split(/\s+/);
   for (const resto of [palabras.slice(1).join(" "), palabras.slice(2).join(" ")]) {
     if (!resto) continue;
-    const tipo = tipos.find((t) => !FUERA_DE_PROMOCIONES.has(t) && t !== "cinturon" && patronesDeTipo(t).inicio.test(resto));
+    // Nunca calzado: "Leggins bota campana" no es una bota.
+    const tipo = tipos.find((t) => !FUERA_DE_PROMOCIONES.has(t) && !esCalzado(t) && t !== "cinturon" && patronesDeTipo(t).inicio.test(resto));
     if (tipo) return tipo;
     const otro = tipoPorOtroNombre(resto);
     if (otro && otro !== "conjunto") return otro;

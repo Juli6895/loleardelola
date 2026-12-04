@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { deLosTipos, facetas, filtrar, porMarca, todasLasPromos, type Promo } from "@/lib/promos-guardadas";
 import { estilosValidos } from "@/lib/estilo-prenda";
-import { seccionDe, vaEnSeccion } from "@/lib/calzado";
+import { seccionDe, tallaDeSeccion, vaEnSeccion } from "@/lib/calzado";
 
 // GET /api/promos
 //   ?tipos=vestido|blusa  → { relacionadas, marcas }: las de esas prendas
@@ -16,6 +16,9 @@ import { seccionDe, vaEnSeccion } from "@/lib/calzado";
 //   &estilos=noche,fiesta → clima, momento y ocasión (lib/estilo-prenda.ts).
 //   &seccion=zapatos      → el calzado (sección Zapatos); sin esto, la
 //                           ropa (lib/calzado.ts).
+//   ?soloMarcas=1         → { marcas }: las marcas que tienen promos de
+//                           esa sección (con &seccion=zapatos, las que
+//                           venden zapatos).
 //   &tallas=S,M           → solo las que tienen esa talla disponible y
 //                           rebajada, con el precio de esa talla.
 // La respuesta principal trae además { facetas }: cuántas hay de cada
@@ -49,7 +52,8 @@ export async function GET(req: Request) {
       .filter(Boolean)
       .slice(0, 30);
   const prendas = lista("prendas");
-  const tallas = lista("tallas");
+  // Solo las tallas de la sección (en Zapatos, 35 a 42; ver lib/calzado.ts).
+  const tallas = lista("tallas").filter((t) => tallaDeSeccion(t, seccionDe(params.get("seccion"))));
   const estilos = estilosValidos(lista("estilos"));
   const marcas = new Set(
     (params.get("marcas") ?? "")
@@ -61,6 +65,10 @@ export async function GET(req: Request) {
   try {
     const seccion = seccionDe(params.get("seccion"));
     const guardadas = (await todasLasPromos()).filter((p) => vaEnSeccion(p.tipo, seccion));
+    // La marquita de zapato de la lista de marcas (components/MarcaZapato).
+    if (params.get("soloMarcas") === "1") {
+      return NextResponse.json({ marcas: Array.from(new Set(guardadas.map((p) => p.dominio))) }, { headers: { "Cache-Control": CACHE } });
+    }
     const deMisMarcas = marcas.size > 0 ? guardadas.filter((p) => marcas.has(p.dominio)) : guardadas;
     const todas = filtrar(deMisMarcas, prendas, tallas, estilos);
     // Las tallas no viajan al navegador: ya se usaron para el precio.

@@ -17,7 +17,7 @@ import {
   type FiltroMarcas,
 } from "@/lib/marcas-favoritas";
 import { cargarMarcas, FiltroDeMarcas, type Marca } from "@/components/SelectorMarcas";
-import { vaEnSeccion, type SeccionPromos } from "@/lib/calzado";
+import { tallaDeSeccion, TALLAS_ZAPATO, vaEnSeccion, type SeccionPromos } from "@/lib/calzado";
 import BanderaColombia from "@/components/BanderaColombia";
 import { esColombiana } from "@/lib/marcas-colombianas";
 import SugerirComercio from "@/components/SugerirComercio";
@@ -90,7 +90,14 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
   // El filtro de prenda se comparte entre Promociones y Zapatos: aquí
   // cuentan solo los tipos de esta sección (un "vestido" no deja Zapatos vacía).
   const prendas = usePrendasFiltro().filter((t) => vaEnSeccion(t, seccion));
-  const misTallas = useTallasFavoritas();
+  // Una sola lista guardada ("Mi talla"): en Zapatos cuentan las de zapato
+  // (35 a 42) y en Promociones las de ropa.
+  const todasMisTallas = useTallasFavoritas();
+  const misTallas = todasMisTallas.filter((t) => tallaDeSeccion(t, seccion));
+  const guardarMisTallas = useCallback(
+    (nuevas: string[]) => guardarTallas([...todasMisTallas.filter((t) => !tallaDeSeccion(t, seccion)), ...nuevas]),
+    [todasMisTallas, seccion]
+  );
   // Clima, momento y ocasión (lib/estilo-prenda.ts), también de esta visita.
   const estilos = useEstilosFiltro();
   const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
@@ -189,6 +196,8 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
             prendas={prendas}
             onPrendas={guardarPrendas}
             tallas={misTallas}
+            onTallas={guardarMisTallas}
+            seccion={seccion}
           />
           <div className="mt-4">
             <FiltrosEstilo
@@ -803,13 +812,18 @@ function Filtros({
   prendas,
   onPrendas,
   tallas,
+  onTallas,
+  seccion = "ropa",
 }: {
   facetas: Facetas | null;
   // En "Ver todo" los números (que cuentan promos) no aplican.
   conNumeros?: boolean;
   prendas: string[];
   onPrendas: (p: string[]) => void;
+  // Las tallas de esta sección y cómo guardarlas (sin tocar las de la otra).
   tallas: string[];
+  onTallas: (t: string[]) => void;
+  seccion?: SeccionPromos;
 }) {
   const [masTallas, setMasTallas] = useState(false);
   // Mientras llegan, el lugar de los filtros (si no, el panel abre solo
@@ -833,9 +847,14 @@ function Filtros({
   const alternar = (lista: string[], x: string) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x]);
   const cuantasTalla = new Map(facetas.tallas.map((t) => [t.talla, t.n]));
   // Las escogidas siempre se ven, aunque hoy no tengan promos.
-  const todasTallas = ordenarTallas(Array.from(new Set([...facetas.tallas.map((t) => t.talla), ...tallas])));
-  const letras = todasTallas.filter(esTallaDeLetra);
-  const numeros = todasTallas.filter((t) => !esTallaDeLetra(t));
+  // En Zapatos, siempre del 35 al 42 (pedido de Juliana), haya o no promos
+  // de esa talla hoy. En Promociones, las de ropa que traen las promos.
+  const todasTallas =
+    seccion === "zapatos"
+      ? TALLAS_ZAPATO
+      : ordenarTallas(Array.from(new Set([...facetas.tallas.map((t) => t.talla).filter((t) => tallaDeSeccion(t, "ropa")), ...tallas])));
+  const letras = seccion === "zapatos" ? TALLAS_ZAPATO : todasTallas.filter(esTallaDeLetra);
+  const numeros = seccion === "zapatos" ? [] : todasTallas.filter((t) => !esTallaDeLetra(t));
   const numeroEscogido = tallas.some((t) => !esTallaDeLetra(t));
 
   return (
@@ -863,11 +882,11 @@ function Filtros({
           </span>
         </p>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
-          <Boton activo={tallas.length === 0} onClick={() => guardarTallas([])}>
+          <Boton activo={tallas.length === 0} onClick={() => onTallas([])}>
             Todas
           </Boton>
           {letras.map((t) => (
-            <Boton key={t} activo={tallas.includes(t)} onClick={() => guardarTallas(alternar(tallas, t))}>
+            <Boton key={t} activo={tallas.includes(t)} onClick={() => onTallas(alternar(tallas, t))}>
               {t} {conNumeros && <span className="opacity-60">{cuantasTalla.get(t) ?? 0}</span>}
             </Boton>
           ))}
@@ -884,7 +903,7 @@ function Filtros({
         {numeros.length > 0 && (masTallas || numeroEscogido) && (
           <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
             {numeros.map((t) => (
-              <Boton key={t} activo={tallas.includes(t)} onClick={() => guardarTallas(alternar(tallas, t))}>
+              <Boton key={t} activo={tallas.includes(t)} onClick={() => onTallas(alternar(tallas, t))}>
                 {t} {conNumeros && <span className="opacity-60">{cuantasTalla.get(t) ?? 0}</span>}
               </Boton>
             ))}

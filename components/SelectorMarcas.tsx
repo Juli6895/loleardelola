@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { alternarFavorita, guardarFavoritas, useMarcasFavoritas, type FiltroMarcas } from "@/lib/marcas-favoritas";
 import SugerirComercio from "@/components/SugerirComercio";
 import BanderaColombia from "@/components/BanderaColombia";
+import MarcaZapato, { useVendeZapatos } from "@/components/MarcaZapato";
 import { esColombiana } from "@/lib/marcas-colombianas";
 
 export type Marca = { dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean };
@@ -46,6 +47,7 @@ export default function SelectorMarcas({ oscuro = false }: { oscuro?: boolean })
   const [marcas, setMarcas] = useState<Marca[] | null>(null);
   const [buscar, setBuscar] = useState("");
   const favoritas = useMarcasFavoritas();
+  const vendeZapatos = useVendeZapatos();
 
   useEffect(() => {
     cargarMarcas().then(setMarcas);
@@ -107,6 +109,7 @@ export default function SelectorMarcas({ oscuro = false }: { oscuro?: boolean })
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className={lleno ? "font-semibold" : ""}>{m.nombre}</span>
                   {esColombiana(m.dominio) && <BanderaColombia />}
+                  {vendeZapatos(m) && <MarcaZapato />}
                 </span>
                 <span className={lleno ? "text-red-500" : oscuro ? "text-white/40" : "text-noche/30"}>
                   <Corazon lleno={lleno} />
@@ -121,6 +124,7 @@ export default function SelectorMarcas({ oscuro = false }: { oscuro?: boolean })
       </ul>
       <p className={`mt-2 flex items-center gap-1.5 text-[11px] ${suave}`}>
         <BanderaColombia /> Marca colombiana
+        <MarcaZapato className="ml-2" /> Vende zapatos
       </p>
       <div className={`mt-2 border-t pt-2 ${oscuro ? "border-white/10" : "border-rosa-100"}`}>
         <SugerirComercio forma="linea" origen="mis_marcas" oscuro={oscuro} />
@@ -146,6 +150,7 @@ export function FiltroDeMarcas({
   const [marcas, setMarcas] = useState<Marca[] | null>(null);
   const [buscar, setBuscar] = useState("");
   const [abierta, setAbierta] = useState(filtro.modo === "algunas");
+  const vendeZapatos = useVendeZapatos();
   useEffect(() => {
     cargarMarcas().then(setMarcas);
   }, []);
@@ -231,6 +236,7 @@ export function FiltroDeMarcas({
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
                     {m.nombre}
                     {esColombiana(m.dominio) && <BanderaColombia />}
+                    {vendeZapatos(m) && <MarcaZapato />}
                   </span>
                   {fav.has(m.dominio) && (
                     <span className="text-red-500" title="Favorita">

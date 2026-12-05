@@ -24,6 +24,7 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "cta_inicio_clic", cuando: "Toca \"Empezar a lolear\" o \"Armar mi clóset\" (props.boton)" },
       { evento: "servicio_clic", cuando: "Toca una opción de \"Todo LoleardLola, aquí\" (props.servicio)" },
       { evento: "otras_secciones_clic", cuando: "Toca \"¿A dónde quieres ir?\" al final de una página (props.destino)" },
+      { evento: "instagram_tienda_clic", cuando: "Toca Ver Instagram de una tienda que vende por WhatsApp, en Mis marcas (props.tienda)" },
       { evento: "consejo_visto", cuando: "Le sale un consejo abajo mientras mira (props.consejo)" },
       { evento: "consejo_clic", cuando: "Toca el enlace de un consejo (props.consejo)" },
       { evento: "preguntas_visto", cuando: "Abre las preguntas frecuentes" },

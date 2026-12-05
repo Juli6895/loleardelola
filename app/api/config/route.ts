@@ -44,5 +44,9 @@ export async function GET() {
     allowedMerchants: getAllowedMerchants(),
     tiendasInstagram: getTiendasInstagram(),
     marcas: todasLasMarcas(),
+    // Las del directorio sin página web: venden por WhatsApp e Instagram.
+    soloInstagram: getTiendasInstagram()
+      .filter((t) => !t.dominio)
+      .map((t) => ({ handle: t.handle, nombre: t.nombre, ciudad: t.ciudad, calzado: t.categorias.includes("calzado") })),
   });
 }

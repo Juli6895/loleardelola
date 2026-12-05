@@ -6,20 +6,71 @@ import SugerirComercio from "@/components/SugerirComercio";
 import BanderaColombia from "@/components/BanderaColombia";
 import MarcaZapato, { useVendeZapatos } from "@/components/MarcaZapato";
 import { esColombiana } from "@/lib/marcas-colombianas";
+import { anotar } from "@/lib/use-evento";
 
 export type Marca = { dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean };
 
+// Las tiendas que venden solo por WhatsApp e Instagram (sin página web,
+// ver config/tiendas-instagram.txt).
+export type MarcaInstagram = { handle: string; nombre: string; ciudad: string | null; calzado: boolean };
+
 // La lista sale de /api/config; se pide una vez por visita.
-let pedida: Promise<Marca[]> | null = null;
-export function cargarMarcas(): Promise<Marca[]> {
+let pedida: Promise<{ marcas: Marca[]; soloInstagram: MarcaInstagram[] }> | null = null;
+function cargarConfig() {
   pedida ??= fetch("/api/config")
     .then((r) => r.json())
-    .then((j) => (j.marcas ?? []) as Marca[])
+    .then((j) => ({ marcas: (j.marcas ?? []) as Marca[], soloInstagram: (j.soloInstagram ?? []) as MarcaInstagram[] }))
     .catch(() => {
       pedida = null;
-      return [];
+      return { marcas: [], soloInstagram: [] };
     });
   return pedida;
+}
+export function cargarMarcas(): Promise<Marca[]> {
+  return cargarConfig().then((c) => c.marcas);
+}
+
+/**
+ * Al final de "Mis marcas": las que venden por WhatsApp e Instagram. No
+ * tienen prendas en la app (no publican catálogo con precios): el botón
+ * lleva a su Instagram.
+ */
+function SoloInstagram({ buscar, oscuro }: { buscar: string; oscuro: boolean }) {
+  const [lista, setLista] = useState<MarcaInstagram[]>([]);
+  useEffect(() => {
+    cargarConfig().then((c) => setLista(c.soloInstagram));
+  }, []);
+  const visibles = lista.filter((m) => sinTildes(m.nombre).includes(sinTildes(buscar)));
+  if (visibles.length === 0) return null;
+  return (
+    <div className={`mt-2 border-t pt-2 ${oscuro ? "border-white/10" : "border-rosa-100"}`}>
+      <p className={`px-2 text-[11px] font-semibold uppercase tracking-wide ${oscuro ? "text-white/50" : "text-noche/50"}`}>
+        Venden por WhatsApp e Instagram
+      </p>
+      <ul className="mt-1 space-y-0.5">
+        {visibles.map((m) => (
+          <li key={m.handle} className={`flex items-center justify-between gap-2 px-2 py-1.5 text-sm ${oscuro ? "text-white" : "text-noche"}`}>
+            <span className="flex min-w-0 items-center gap-1.5">
+              {m.nombre}
+              <BanderaColombia />
+              {m.calzado && <MarcaZapato />}
+            </span>
+            <a
+              href={`https://www.instagram.com/${m.handle}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => anotar("instagram_tienda_clic", { tienda: m.nombre, desde: "mis_marcas" })}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+                oscuro ? "border-white/20 text-rosa-200 hover:border-rosa-300" : "border-rosa-200 text-rosa-600 hover:border-rosa-400"
+              }`}
+            >
+              Ver Instagram
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 const sinTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
@@ -122,6 +173,7 @@ export default function SelectorMarcas({ oscuro = false }: { oscuro?: boolean })
           <li className={`px-2 py-1.5 text-sm ${suave}`}>No tenemos esa marca todavía.</li>
         )}
       </ul>
+      <SoloInstagram buscar={buscar} oscuro={oscuro} />
       <p className={`mt-2 flex items-center gap-1.5 text-[11px] ${suave}`}>
         <BanderaColombia /> Marca colombiana
         <MarcaZapato className="ml-2" /> Vende zapatos

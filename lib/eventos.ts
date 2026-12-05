@@ -132,6 +132,7 @@ export const EVENTOS = [
   "cta_inicio_clic",
   "servicio_clic",
   "otras_secciones_clic",
+  "instagram_tienda_clic",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",
   "consejo_clic",

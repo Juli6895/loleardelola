@@ -125,3 +125,11 @@ malva | Malva | top,bottom,vestido,abrigo,calzado,accesorio | Cartagena | co.mal
 # Su página no publica el enlace a Instagram.
 # Pilatos: un directorio de 2014 dice @pilatosstore.
 # pilatosstore | Pilatos | top,bottom,vestido,abrigo,calzado,accesorio | | pilatos.com
+
+# --- SOLO POR WHATSAPP E INSTAGRAM (diciembre de 2026, pedido de Juliana) ---
+# No tienen tienda en línea con fotos y precios: salen al final de "Mis
+# marcas" con un botón a su Instagram (sin página web, sin 5º campo).
+# Delires y CI Cueros no: son de Chile.
+arte_y_cuero | Arte y Cuero | calzado | |
+pekka_shoes | Pekka Shoes | calzado | |
+maraldo.medellin | Maraldo | calzado | Medellín |

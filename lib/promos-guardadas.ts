@@ -1,4 +1,5 @@
-import { tallasQueAplican } from "./calzado";
+import { esCalzado, tallasQueAplican } from "./calzado";
+import { cumplePrenda, esSubCalzado, subtipoCalzado, valorSub } from "./grupos-prenda";
 import { cumpleEstilos, estilosDe, GRUPO_DE, type Estilo } from "./estilo-prenda";
 import { supabaseAdmin } from "./supabase";
 import {
@@ -103,8 +104,9 @@ export async function todasLasPromos(): Promise<Promo[]> {
 /** Filtra por tipos de prenda (los de la búsqueda); sin tipos, todas. */
 export function deLosTipos(promos: Promo[], tipos: string[]): Promo[] {
   if (tipos.length === 0) return promos;
-  const buscados = new Set(tipos.map(tipoNormalizado));
-  return promos.filter((p) => p.tipo && buscados.has(p.tipo));
+  // Los z-... (qué zapato, lib/grupos-prenda.ts) no son tipos: van tal cual.
+  const buscados = new Set(tipos.map((t) => (esSubCalzado(t) ? t : tipoNormalizado(t))));
+  return promos.filter((p) => cumplePrenda(p.tipo, p.titulo, buscados));
 }
 
 /** Agrupadas por marca: las de más descuento primero. */
@@ -163,7 +165,15 @@ export function filtrar(promos: Promo[], tipos: string[], tallas: string[], esti
  */
 export function facetas(promos: Promo[], tipos: string[], tallas: string[], estilos: Estilo[] = []) {
   const porTipo = new Map<string, number>();
-  for (const p of filtrar(promos, [], tallas, estilos)) if (p.tipo) porTipo.set(p.tipo, (porTipo.get(p.tipo) ?? 0) + 1);
+  // Y qué zapatos hay (tenis, zuecos...), para el segundo filtro de Zapatos.
+  const porCalzado = new Map<string, number>();
+  for (const p of filtrar(promos, [], tallas, estilos)) {
+    if (p.tipo) porTipo.set(p.tipo, (porTipo.get(p.tipo) ?? 0) + 1);
+    if (esCalzado(p.tipo)) {
+      const sub = valorSub(subtipoCalzado(p.titulo, p.tipo));
+      porCalzado.set(sub, (porCalzado.get(sub) ?? 0) + 1);
+    }
+  }
   const porTalla = new Map<string, number>();
   // Cada estilo se cuenta con los demás filtros y con lo escogido en los
   // OTROS grupos: así el número dice cuántas va a ver al tocarlo.
@@ -187,5 +197,6 @@ export function facetas(promos: Promo[], tipos: string[], tallas: string[], esti
     tipos: Array.from(porTipo, ([tipo, n]) => ({ tipo, n })).sort((a, b) => b.n - a.n),
     tallas: Array.from(porTalla, ([talla, n]) => ({ talla, n })),
     estilos: Array.from(porEstilo, ([estilo, n]) => ({ estilo, n })),
+    calzados: Array.from(porCalzado, ([sub, n]) => ({ sub, n })),
   };
 }

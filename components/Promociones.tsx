@@ -25,6 +25,7 @@ import { esTallaDeLetra, guardarTallas, ordenarTallas, useTallasFavoritas } from
 import FiltrosEstilo from "@/components/FiltrosEstilo";
 import type { Estilo } from "@/lib/estilo-prenda";
 import { RANGOS_PRECIO, type RangoPrecio } from "@/lib/precio-filtro";
+import { esSubCalzado, GRUPOS_PRENDA, SUBTIPOS_CALZADO, valorSub, type GrupoPrenda } from "@/lib/grupos-prenda";
 import {
   guardarEstilos,
   guardarPrecios,
@@ -63,6 +64,7 @@ type Facetas = {
   tipos: Array<{ tipo: string; n: number }>;
   tallas: Array<{ talla: string; n: number }>;
   estilos?: Array<{ estilo: Estilo; n: number }>;
+  calzados?: Array<{ sub: string; n: number }>;
 };
 type Acceso = { permitido: boolean; plan: "anonimo" | "gratis" | "membresia"; hasta: string | null };
 
@@ -868,6 +870,26 @@ function Filtros({
   }
   const alternar = (lista: string[], x: string) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x]);
   const cuantasTalla = new Map(facetas.tallas.map((t) => [t.talla, t.n]));
+  // Tipo de prenda por grupos (lib/grupos-prenda.ts): "Blusas" son blusas,
+  // camisas, tops y bodys. Sale el grupo si hay algo de él.
+  const cuantosTipo = new Map(facetas.tipos.map((t) => [t.tipo, t.n]));
+  const grupos = GRUPOS_PRENDA.filter((g) => g.tipos.some((t) => cuantosTipo.has(t)));
+  const cuantosDe = (g: GrupoPrenda) => g.tipos.reduce((s, t) => s + (cuantosTipo.get(t) ?? 0), 0);
+  const subsEscogidos = prendas.filter(esSubCalzado);
+  const grupoActivo = (g: GrupoPrenda) =>
+    g.tipos.some((t) => prendas.includes(t)) || (g.id === "zapatos" && subsEscogidos.length > 0);
+  const alternarGrupo = (g: GrupoPrenda) => {
+    const sinGrupo = prendas.filter((t) => !g.tipos.includes(t) && !(g.id === "zapatos" && esSubCalzado(t)));
+    onPrendas(grupoActivo(g) ? sinGrupo : [...sinGrupo, ...g.tipos]);
+  };
+  // El segundo filtro de Zapatos: con alguno escogido, reemplaza a "todos
+  // los zapatos"; sin ninguno, vuelven todos.
+  const zapatos = GRUPOS_PRENDA.find((g) => g.id === "zapatos");
+  const cuantosSub = new Map((facetas.calzados ?? []).map((c) => [c.sub, c.n]));
+  const escogerSubs = (subs: string[]) => {
+    const sinZapatos = prendas.filter((t) => !esSubCalzado(t) && !zapatos?.tipos.includes(t));
+    onPrendas(subs.length > 0 ? [...sinZapatos, ...subs] : [...sinZapatos, ...(zapatos?.tipos ?? [])]);
+  };
   // Las escogidas siempre se ven, aunque hoy no tengan promos.
   // Las de zapato van aparte y siempre del 35 al 42 (pedido de Juliana),
   // haya o no promos de esa talla hoy. Las de ropa, las que traen las promos.
@@ -885,12 +907,30 @@ function Filtros({
           <Boton activo={prendas.length === 0} onClick={() => onPrendas([])}>
             Todas
           </Boton>
-          {facetas.tipos.map((t) => (
-            <Boton key={t.tipo} activo={prendas.includes(t.tipo)} onClick={() => onPrendas(alternar(prendas, t.tipo))}>
-              {NOMBRE_TIPO[t.tipo] ?? t.tipo} {conNumeros && <span className="opacity-60">{t.n}</span>}
+          {grupos.map((g) => (
+            <Boton key={g.id} activo={grupoActivo(g)} onClick={() => alternarGrupo(g)}>
+              {g.nombre} {conNumeros && <span className="opacity-60">{cuantosDe(g)}</span>}
             </Boton>
           ))}
         </div>
+        {zapatos && grupoActivo(zapatos) && (
+          <div className="mt-3 rounded-xl bg-rosa-50/60 p-2.5">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-noche/50">¿Qué zapatos?</p>
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+              <Boton activo={subsEscogidos.length === 0} onClick={() => escogerSubs([])}>
+                Todos
+              </Boton>
+              {SUBTIPOS_CALZADO.map((s) => {
+                const v = valorSub(s.sub);
+                return (
+                  <Boton key={s.sub} activo={subsEscogidos.includes(v)} onClick={() => escogerSubs(alternar(subsEscogidos, v))}>
+                    {s.nombre} {conNumeros && <span className="opacity-60">{cuantosSub.get(v) ?? 0}</span>}
+                  </Boton>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
       <div>
         <p className="mb-2 flex flex-wrap items-baseline gap-x-2 text-xs font-semibold uppercase tracking-wide text-noche/50">

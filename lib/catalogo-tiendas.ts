@@ -1279,8 +1279,12 @@ export function clasificarPrenda(d: {
     tipoDespuesDelNombre(titulo_n, tipos) ??
     TIENDAS.find((t) => t.dominio === d.dominio)?.tipoPorDefecto ??
     null;
+  // Un top solar o de baño es vestido de baño, no un top (Juliana,
+  // diciembre de 2026). Con \b: "Top Solara" (Casa Precis) sí es top.
+  if (tipo === "top" && TOP_DE_BANO.test(titulo_n + " " + clase_n)) return null;
   return tipo && tipoPermitido(d.dominio, tipo) && !FUERA_DE_PROMOCIONES.has(tipo) ? tipo : null;
 }
+const TOP_DE_BANO = /\b(solar(es)?|de bano|banador(es)?|swim\w*|bikinis?|playa|beachwear|piscina|upf)\b/;
 
 // Prendas que las tiendas titulan con otra palabra. Solo sirve para
 // reconocerlas en Promociones y "Ver todo": no se le pregunta esto al

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { cuantasEnFiltro, useFiltroMarcas, useMarcasFavoritas } from "@/lib/marcas-favoritas";
 import { useTallasFavoritas } from "@/lib/tallas-favoritas";
+import { gruposEscogidos } from "@/lib/grupos-prenda";
 import { abrirFiltros, useAccesoPromos, useEstilosFiltro, usePreciosFiltro, usePrendasFiltro } from "@/lib/filtros-promos";
 
 /**
@@ -30,7 +31,7 @@ export default function BotonFiltrosPromos({
   // favoritas no cuentan: no filtran, solo ordenan.
   const favoritas = useMarcasFavoritas();
   const cuantos =
-    cuantasEnFiltro(useFiltroMarcas(), favoritas) + useTallasFavoritas().length + usePrendasFiltro().length + useEstilosFiltro().length + usePreciosFiltro().length;
+    cuantasEnFiltro(useFiltroMarcas(), favoritas) + useTallasFavoritas().length + gruposEscogidos(usePrendasFiltro()) + useEstilosFiltro().length + usePreciosFiltro().length;
   const bloqueado = acceso !== null && !acceso.permitido;
   const ayuda = bloqueado
     ? acceso!.plan === "anonimo"

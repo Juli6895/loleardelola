@@ -24,6 +24,7 @@ import {
 import type { Promo } from "./promos-guardadas";
 import { cumpleEstilos, estilosDe, type Estilo } from "./estilo-prenda";
 import { cumplePrecio, type RangoPrecio } from "./precio-filtro";
+import { cumplePrenda, esSubCalzado } from "./grupos-prenda";
 
 // =====================================================================
 // "Ver todo" en Promociones: todas las prendas de una marca
@@ -89,7 +90,7 @@ function aPromo(
   precios: RangoPrecio[] = []
 ): Promo | null {
   if (!vaEnSeccion(f.tipo, seccion)) return null;
-  if (tipos.size > 0 && !tipos.has(f.tipo)) return null;
+  if (tipos.size > 0 && !cumplePrenda(f.tipo, f.titulo, tipos)) return null;
   if (estilos.length > 0 && !cumpleEstilos(estilosDe(f.titulo, f.tipo), estilos)) return null;
   let precio = f.precio_cop;
   let antes = f.precio_antes_cop;
@@ -129,7 +130,7 @@ export async function prendasDeLaMarca(
 ): Promise<PaginaMarca> {
   const t = tiendasParaPromos().find((x) => x.dominio === dominio);
   if (!t) return { prendas: [], siguiente: null };
-  const buscados = new Set(tipos.map(tipoNormalizado));
+  const buscados = new Set(tipos.map((x) => (esSubCalzado(x) ? x : tipoNormalizado(x))));
   const conTalla = new Set(tallas);
   const salida = new Map<string, Promo>();
 

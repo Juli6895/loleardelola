@@ -535,13 +535,26 @@ function MarcaTodo({ marca, filtros, deUna }: { marca: Marca; filtros: string; d
   const [siguiente, setSiguiente] = useState<number | null>(null);
   const [abierta, setAbierta] = useState(false);
   const [cargando, setCargando] = useState(false);
+  // Los filtros vigentes. Al cambiarlos se borra lo de antes (si no, una
+  // marca que ya se había cargado seguía mostrando la ropa después de
+  // escoger Zapatos), y una respuesta que llega tarde, de los filtros
+  // anteriores, se descarta.
+  const filtrosVigentes = useRef(filtros);
+  useEffect(() => {
+    filtrosVigentes.current = filtros;
+    setPrendas(null);
+    setSiguiente(null);
+    setAbierta(false);
+  }, [filtros]);
 
   const cargar = useCallback(
     async (desde: number) => {
       setCargando(true);
+      const pedidoCon = filtros;
       try {
         const r = await fetch(`/api/promos/todo?marca=${encodeURIComponent(marca.dominio)}&desde=${desde}${filtros}`);
         const j = await r.json();
+        if (filtrosVigentes.current !== pedidoCon) return;
         const nuevas = (j.prendas ?? []) as ProductoTienda[];
         setPrendas((antes) => {
           // La primera página reemplaza (puede pedirse dos veces); las
@@ -552,10 +565,11 @@ function MarcaTodo({ marca, filtros, deUna }: { marca: Marca; filtros: string; d
         });
         setSiguiente(j.siguiente ?? null);
       } catch {
+        if (filtrosVigentes.current !== pedidoCon) return;
         setPrendas((antes) => antes ?? []);
         setSiguiente(null);
       } finally {
-        setCargando(false);
+        if (filtrosVigentes.current === pedidoCon) setCargando(false);
       }
     },
     [marca.dominio, filtros]

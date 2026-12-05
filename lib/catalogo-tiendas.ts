@@ -1298,7 +1298,8 @@ const OTROS_NOMBRES: Array<[RegExp, string]> = [
   [/^(tank tops?|crop tops?|corsets?|corses?|bustiers?)\b/, "top"],
   [/^(baby tees?|polos?|t-?shirts?)\b/, "camiseta"],
   [/^(leggings?|leggins?|joggers?|palazzos?|culottes?|bikers?)\b/, "pantalon"],
-  [/^(kimonos?|ruanas?)\b/, "cardigan"],
+  // "Poncho Aerie de rayas" salía como zapato por la clasificación de la tienda.
+  [/^(kimonos?|ruanas?|ponchos?)\b/, "cardigan"],
   [/^tejidos?\b/, "sueter"],
 ];
 // Un "set" de aretes o de regalo no es ropa.

@@ -1314,7 +1314,8 @@ function tipoPorOtroNombre(titulo: string): string | null {
 }
 
 const NO_ES_ROPA_AL_INICIO =
-  /^(anillos?|gorras?|gorros?|boinas?|bucket|medias?|calcetin(es)?|fundas?|cases?|correas?|morral(es)?|billeteras?|cartucheras?|rinoneras?|mochilas?|bonos?|toallas?|charms?|chockers?|ear cuffs?|llaveros?|perfumes?|aromas?|velas?)\b/;
+  // Pañoletas, bufandas, guantes, sombreros (H&M las clasifica junto al calzado, diciembre de 2026).
+  /^(anillos?|gorras?|gorros?|boinas?|bucket|medias?|calcetin(es)?|panoletas?|panuelos?|bufandas?|bandanas?|chales?|guantes?|sombreros?|cinturon(es)?|(pack|set) de \d+ (cinturones|medias|calcetines|panuelos)|bolsos?|carteras?|gafas|lentes de sol|fundas?|cases?|correas?|morral(es)?|billeteras?|cartucheras?|rinoneras?|mochilas?|bonos?|toallas?|charms?|chockers?|ear cuffs?|llaveros?|perfumes?|aromas?|velas?)\b/;
 
 /**
  * Títulos que empiezan con el nombre de la prenda y después dicen qué es:

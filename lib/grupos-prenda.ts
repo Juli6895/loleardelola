@@ -61,7 +61,7 @@ export function subtipoCalzado(titulo: string, tipo: string | null | undefined):
   // Un zueco puede venir como zapato o como sandalia.
   if (/\b(zuecos?|suecos?|clogs?)\b/.test(t)) return "zueco";
   if (tipo === "sandalia") return "sandalia";
-  if (/\b(tacon(es)?|stilettos?|pumps?|slingbacks?)\b/.test(t)) return "tacon";
+  if (/\b(tacon(es)?|stilettos?|pumps?|slingbacks?|heels?|heeled)\b/.test(t)) return "tacon";
   if (/\b(baletas?|balerinas?|bailarinas?|flats?)\b/.test(t)) return "baleta";
   if (/\b(mocasin(es)?|loafers?)\b/.test(t)) return "mocasin";
   return "otro";

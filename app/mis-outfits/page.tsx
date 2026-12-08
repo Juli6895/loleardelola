@@ -9,6 +9,16 @@ import { fetchConDispositivo } from "@/lib/device-id";
 import type { Outfit, TiendaInstagram } from "@/types";
 import MisAvisos from "@/components/MisAvisos";
 import { useAnotarUnaVez } from "@/lib/use-evento";
+import CompartirOutfits, { type Persona } from "@/components/CompartirOutfits";
+import { PulgarAbajo, PulgarArriba } from "@/components/Pulgares";
+
+type Compartidos = {
+  conCuenta: boolean;
+  listo?: boolean;
+  yoComparto: Persona[];
+  conmigo: Array<{ id: string; outfits: unknown[] }>;
+  reacciones: Record<string, { si: number; no: number }>;
+};
 
 // Página "Mis Outfits": outfits guardados en este dispositivo.
 // La sección de boards de Pinterest quedó para la fase del login.
@@ -21,6 +31,15 @@ export default function MisOutfitsPage() {
   const [excludedMerchants, setExcludedMerchants] = useState<string[]>([]);
   const [allowedMerchants, setAllowedMerchants] = useState<string[]>([]);
   const [tiendasInstagram, setTiendasInstagram] = useState<TiendaInstagram[]>([]);
+  // Compartir con otras cuentas y los me gusta que recibieron sus outfits.
+  const [compartidos, setCompartidos] = useState<Compartidos | null>(null);
+  function cargarCompartidos() {
+    fetchConDispositivo("/api/compartidos")
+      .then((r) => r.json())
+      .then(setCompartidos)
+      .catch(() => setCompartidos(null));
+  }
+  useEffect(cargarCompartidos, []);
 
   useEffect(() => {
     fetchConDispositivo("/api/outfits")
@@ -65,6 +84,16 @@ export default function MisOutfitsPage() {
 
       <MisAvisos />
 
+      {compartidos && (
+        <CompartirOutfits
+          conCuenta={compartidos.conCuenta}
+          listo={compartidos.listo !== false}
+          yoComparto={compartidos.yoComparto}
+          cuantosConmigo={compartidos.conmigo.reduce((n, p) => n + p.outfits.length, 0)}
+          onCambio={cargarCompartidos}
+        />
+      )}
+
       <section>
         <h2 className="font-display text-2xl text-noche">
           Tus outfits guardados
@@ -101,11 +130,28 @@ export default function MisOutfitsPage() {
                 excludeMerchants={excludedMerchants}
                 includeMerchants={allowedMerchants}
                 tiendasInstagram={tiendasInstagram}
+                pie={<ReaccionesRecibidas r={compartidos?.reacciones[o.id]} />}
               />
             ))}
           </div>
         )}
       </section>
     </div>
+  );
+}
+
+/** Cuántas de las personas a las que se los compartió les dieron me gusta. */
+function ReaccionesRecibidas({ r }: { r?: { si: number; no: number } }) {
+  if (!r || r.si + r.no === 0) return null;
+  return (
+    <p className="flex items-center gap-3 rounded-xl bg-rosa-50/70 px-3 py-2 text-xs text-noche/70">
+      <span className="flex items-center gap-1 font-semibold text-rosa-600">
+        <PulgarArriba className="h-4 w-4" /> {r.si}
+      </span>
+      <span className="flex items-center gap-1 text-noche/50">
+        <PulgarAbajo className="h-4 w-4" /> {r.no}
+      </span>
+      <span>de a quienes se lo compartiste</span>
+    </p>
   );
 }

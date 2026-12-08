@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { anotarClicComercio } from "@/lib/use-evento";
@@ -40,10 +40,23 @@ function votar(f: ProductoTienda, c: ComboConFotos, voto: Voto) {
   });
 }
 
-export default function OpcionesCombinacion({ combo }: { combo: ComboConFotos }) {
+export default function OpcionesCombinacion({
+  combo,
+  onPrincipal,
+}: {
+  combo: ComboConFotos;
+  // La que va en "Tu look": la que le gustó, o si no la primera.
+  onPrincipal?: (f: ProductoTienda | null) => void;
+}) {
   const [visibles, setVisibles] = useState<ProductoTienda[]>(combo.fotos.slice(0, VISIBLES));
   const [repuesto, setRepuesto] = useState<ProductoTienda[]>(combo.fotos.slice(VISIBLES));
   const [gustan, setGustan] = useState<Set<string>>(new Set());
+
+  const principal = visibles.find((v) => gustan.has(v.url)) ?? visibles[0] ?? null;
+  useEffect(() => {
+    onPrincipal?.(principal);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [principal?.url]);
 
   function meGusta(f: ProductoTienda) {
     const ya = gustan.has(f.url);

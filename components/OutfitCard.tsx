@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Outfit, TiendaInstagram } from "@/types";
 import TagChip from "./TagChip";
 import TiendasDelOutfit from "./TiendasDelOutfit";
@@ -17,6 +17,9 @@ type Props = {
   includeMerchants?: string[];
   // Para "Ver en tiendas": el directorio de tiendas de Instagram.
   tiendasInstagram?: TiendaInstagram[];
+  // Lo que va al final de la tarjeta: los me gusta que recibió (Mis
+  // outfits) o los botones para reaccionar (Outfits compartidos).
+  pie?: ReactNode;
 };
 
 // Tarjeta para mostrar un outfit guardado en "Mis outfits"
@@ -26,6 +29,7 @@ export default function OutfitCard({
   excludeMerchants,
   includeMerchants,
   tiendasInstagram = [],
+  pie,
 }: Props) {
   const [enTiendas, setEnTiendas] = useState(false);
   return (
@@ -80,6 +84,8 @@ export default function OutfitCard({
             </button>
           )}
         </div>
+
+        {pie}
 
         <p className="text-xs text-noche/40">
           Guardado el{" "}

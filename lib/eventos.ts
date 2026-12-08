@@ -142,6 +142,10 @@ export const EVENTOS = [
   "colorimetria_a_membresia",
   // Me gusta / no me gusta de una prenda en las combinaciones (lib/estilo-propio.ts).
   "prenda_voto",
+  // Compartir outfits guardados (app/api/compartidos).
+  "outfits_compartidos",
+  "outfit_reaccion",
+  "compartidos_visto",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",
   "consejo_clic",

@@ -1,0 +1,167 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase";
+import { usuarioActual } from "@/lib/sesion";
+import { contextoDe, registrar } from "@/lib/eventos";
+
+// =====================================================================
+// Compartir los outfits guardados (diciembre de 2026, pedido de Juliana)
+// =====================================================================
+// Las dos tienen que tener cuenta (haber entrado con su correo). Tablas:
+// supabase/migracion-compartir-outfits.sql.
+//
+// GET    /api/compartidos
+//   → { yoComparto: [{ id, nombre, email }],
+//       conmigo: [{ id, nombre, outfits: [Outfit & { miReaccion }] }],
+//       reacciones: { [outfitId]: { si, no } } }   (de MIS outfits)
+// POST   /api/compartidos { email }       → le comparte mis outfits
+// DELETE /api/compartidos?para=userId     → deja de compartirle
+// PATCH  /api/compartidos { outfitId, reaccion: "si"|"no"|null }
+//   → me gusta / no me gusta de un outfit que me compartieron
+// =====================================================================
+
+const SIN_TABLAS = "Compartir outfits todavía no está listo. Intenta más tarde.";
+
+function nombreDe(u: { name?: string | null; email?: string | null }): string {
+  return u.name?.trim() || (u.email ?? "").split("@")[0] || "Alguien";
+}
+
+// Sin migración, Supabase responde que la tabla no existe.
+const faltaTabla = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
+
+async function conCuenta(req: Request) {
+  const u = await usuarioActual(req);
+  return u?.conSesion && u.email ? u : null;
+}
+
+export async function GET(req: Request) {
+  const yo = await conCuenta(req);
+  if (!yo) return NextResponse.json({ conCuenta: false, yoComparto: [], conmigo: [], reacciones: {} });
+  const sb = supabaseAdmin();
+
+  const [mios, aMi] = await Promise.all([
+    sb.from("outfits_compartidos").select("para_user_id, created_at").eq("de_user_id", yo.id),
+    sb.from("outfits_compartidos").select("de_user_id, created_at").eq("para_user_id", yo.id),
+  ]);
+  if (faltaTabla(mios.error) || faltaTabla(aMi.error)) {
+    return NextResponse.json({ conCuenta: true, listo: false, yoComparto: [], conmigo: [], reacciones: {} });
+  }
+
+  const ids = [...(mios.data ?? []).map((f) => f.para_user_id), ...(aMi.data ?? []).map((f) => f.de_user_id)];
+  const { data: personas } = ids.length
+    ? await sb.from("users").select("id, name, email").in("id", ids)
+    : { data: [] as Array<{ id: string; name: string | null; email: string | null }> };
+  const porId = new Map((personas ?? []).map((p) => [p.id, p]));
+
+  // Los outfits de quienes me compartieron, con mi reacción.
+  const deIds = (aMi.data ?? []).map((f) => f.de_user_id);
+  const { data: suyos } = deIds.length
+    ? await sb.from("outfits").select("*").in("user_id", deIds).order("created_at", { ascending: false })
+    : { data: [] as any[] };
+  const suyosIds = (suyos ?? []).map((o: any) => o.id);
+  const { data: misReacciones } = suyosIds.length
+    ? await sb.from("reacciones_outfit").select("outfit_id, reaccion").eq("user_id", yo.id).in("outfit_id", suyosIds)
+    : { data: [] as Array<{ outfit_id: string; reaccion: string }> };
+  const miReaccion = new Map((misReacciones ?? []).map((r) => [r.outfit_id, r.reaccion]));
+
+  // Cuántas me gusta / no me gusta tienen MIS outfits.
+  const { data: misOutfits } = await sb.from("outfits").select("id").eq("user_id", yo.id);
+  const misIds = (misOutfits ?? []).map((o) => o.id);
+  const { data: recibidas } = misIds.length
+    ? await sb.from("reacciones_outfit").select("outfit_id, reaccion").in("outfit_id", misIds)
+    : { data: [] as Array<{ outfit_id: string; reaccion: string }> };
+  const reacciones: Record<string, { si: number; no: number }> = {};
+  for (const r of recibidas ?? []) {
+    const c = (reacciones[r.outfit_id] ??= { si: 0, no: 0 });
+    if (r.reaccion === "si") c.si++;
+    else c.no++;
+  }
+
+  return NextResponse.json(
+    {
+      conCuenta: true,
+      listo: true,
+      yoComparto: (mios.data ?? []).map((f) => {
+        const p = porId.get(f.para_user_id);
+        return { id: f.para_user_id, nombre: p ? nombreDe(p) : "Alguien", email: p?.email ?? null };
+      }),
+      conmigo: (aMi.data ?? []).map((f) => {
+        const p = porId.get(f.de_user_id);
+        return {
+          id: f.de_user_id,
+          nombre: p ? nombreDe(p) : "Alguien",
+          outfits: (suyos ?? [])
+            .filter((o: any) => o.user_id === f.de_user_id)
+            .map((o: any) => ({ ...o, miReaccion: miReaccion.get(o.id) ?? null })),
+        };
+      }),
+      reacciones,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
+export async function POST(req: Request) {
+  const yo = await conCuenta(req);
+  if (!yo) return NextResponse.json({ error: "Entra con tu correo para compartir tus outfits." }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Escribe un correo válido." }, { status: 400 });
+  }
+  if (email === yo.email?.toLowerCase()) {
+    return NextResponse.json({ error: "Ese es tu propio correo." }, { status: 400 });
+  }
+  const sb = supabaseAdmin();
+  const { data: otra } = await sb.from("users").select("id, name, email").ilike("email", email).maybeSingle();
+  if (!otra) {
+    return NextResponse.json(
+      { error: "Esa persona todavía no tiene cuenta en LoleardLola. Invítala a crearla con ese correo y vuelve a intentarlo." },
+      { status: 404 }
+    );
+  }
+  const { error } = await sb
+    .from("outfits_compartidos")
+    .upsert({ de_user_id: yo.id, para_user_id: otra.id }, { onConflict: "de_user_id,para_user_id" });
+  if (faltaTabla(error)) return NextResponse.json({ error: SIN_TABLAS }, { status: 503 });
+  if (error) return NextResponse.json({ error: "No pudimos compartir. Intenta de nuevo." }, { status: 500 });
+  registrar("outfits_compartidos", contextoDe(req, yo.id));
+  return NextResponse.json({ ok: true, persona: { id: otra.id, nombre: nombreDe(otra), email: otra.email } });
+}
+
+export async function DELETE(req: Request) {
+  const yo = await conCuenta(req);
+  if (!yo) return NextResponse.json({ error: "Entra con tu correo." }, { status: 401 });
+  const para = new URL(req.url).searchParams.get("para") ?? "";
+  if (!para) return NextResponse.json({ error: "Falta la persona." }, { status: 400 });
+  await supabaseAdmin().from("outfits_compartidos").delete().eq("de_user_id", yo.id).eq("para_user_id", para);
+  return NextResponse.json({ ok: true });
+}
+
+export async function PATCH(req: Request) {
+  const yo = await conCuenta(req);
+  if (!yo) return NextResponse.json({ error: "Entra con tu correo." }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  const outfitId = typeof body?.outfitId === "string" ? body.outfitId : "";
+  const reaccion = body?.reaccion === "si" || body?.reaccion === "no" ? body.reaccion : null;
+  if (!outfitId) return NextResponse.json({ error: "Falta el outfit." }, { status: 400 });
+
+  const sb = supabaseAdmin();
+  // Solo se reacciona a outfits que de verdad le compartieron.
+  const { data: outfit } = await sb.from("outfits").select("id, user_id").eq("id", outfitId).maybeSingle();
+  if (!outfit?.user_id) return NextResponse.json({ error: "No encontramos ese outfit." }, { status: 404 });
+  const { data: permiso } = await sb
+    .from("outfits_compartidos")
+    .select("de_user_id")
+    .eq("de_user_id", outfit.user_id)
+    .eq("para_user_id", yo.id)
+    .maybeSingle();
+  if (!permiso) return NextResponse.json({ error: "Ese outfit no está compartido contigo." }, { status: 403 });
+
+  const { error } = reaccion
+    ? await sb.from("reacciones_outfit").upsert({ outfit_id: outfitId, user_id: yo.id, reaccion }, { onConflict: "outfit_id,user_id" })
+    : await sb.from("reacciones_outfit").delete().eq("outfit_id", outfitId).eq("user_id", yo.id);
+  if (error) return NextResponse.json({ error: "No pudimos guardar tu reacción." }, { status: 500 });
+  if (reaccion) registrar("outfit_reaccion", contextoDe(req, yo.id), { reaccion });
+  return NextResponse.json({ ok: true });
+}

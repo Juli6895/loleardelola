@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
 import type { ClosetCategory, ClosetItem } from "@/types";
 import type { OutfitDelCloset } from "@/lib/combinaciones";
+import type { ProductoTienda } from "@/lib/catalogo-tiendas";
 import OpcionesCombinacion from "@/components/OpcionesCombinacion";
 
 const CATEGORY_LABELS: Record<ClosetCategory, string> = {
@@ -190,7 +191,7 @@ export default function ClosetGrid({ items, onDelete }: Props) {
  * El outfit armado alrededor de UNA prenda del clóset: la prenda de ella
  * de protagonista, y lo que le falta con fotos reales de tienda.
  */
-function ModalCombinaciones({
+export function ModalCombinaciones({
   item,
   outfit,
   perfilIncompleto,
@@ -201,6 +202,15 @@ function ModalCombinaciones({
   perfilIncompleto: boolean;
   onCerrar: () => void;
 }) {
+  // Lo que va en "Tu look", una por prenda: cambia con los me gusta y no me gusta.
+  const [principales, setPrincipales] = useState<Record<number, ProductoTienda | null>>(() =>
+    Object.fromEntries(outfit.prendas.map((c, i) => [i, c.fotos[0] ?? null]))
+  );
+  const enElLook = outfit.prendas
+    .map((_, i) => principales[i])
+    .filter((f): f is ProductoTienda => !!f);
+  const total = enElLook.reduce((n, f) => n + (f.precioCop ?? 0), 0);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-noche/50 p-0 sm:items-center sm:p-4"
@@ -257,17 +267,44 @@ function ModalCombinaciones({
           </p>
         )}
 
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-rosa-200 bg-rosa-50/40 p-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={item.image_url}
-            alt={item.label ?? "Tu prenda"}
-            className="h-16 w-16 rounded-lg object-cover"
-          />
-          <div>
-            <p className="text-sm font-medium text-noche">{item.label ?? "Tu prenda"}</p>
-            <p className="text-xs text-noche/50">Ya la tienes — es la protagonista.</p>
+        {/* Tu look: su prenda y las recomendadas, juntas, para ver la combinación. */}
+        <div className="mt-5 rounded-2xl bg-gradient-to-br from-rosa-50 via-white to-rosa-100 p-3 sm:p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-rosa-600">Tu look</p>
+          <div className="mt-2 flex items-stretch gap-2 overflow-x-auto pb-1">
+            <figure className="w-28 shrink-0 sm:w-32">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.image_url}
+                alt={item.label ?? "Tu prenda"}
+                className="aspect-[3/4] w-full rounded-xl object-cover ring-2 ring-rosa-400"
+              />
+              <figcaption className="mt-1 text-[11px] font-semibold text-rosa-600">La tuya</figcaption>
+            </figure>
+            {enElLook.map((f) => (
+              <figure key={f.url} className="w-28 shrink-0 sm:w-32">
+                <span className="relative block">
+                  <span className="absolute -left-2 top-1/2 z-10 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xs font-semibold text-rosa-500 shadow-sm" aria-hidden>
+                    +
+                  </span>
+                  {f.imagen ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={f.imagen} alt={f.titulo} className="aspect-[3/4] w-full rounded-xl object-cover" />
+                  ) : (
+                    <span className="block aspect-[3/4] w-full rounded-xl bg-rosa-50" />
+                  )}
+                </span>
+                <figcaption className="mt-1 text-[11px] leading-tight">
+                  <span className="block truncate font-semibold uppercase text-noche/60">{f.tienda}</span>
+                  {f.precioCop ? <span className="font-semibold text-noche">{"$" + f.precioCop.toLocaleString("es-CO")}</span> : null}
+                </figcaption>
+              </figure>
+            ))}
           </div>
+          {total > 0 && (
+            <p className="mt-2 text-xs text-noche/60">
+              Lo que te falta suma <strong className="font-semibold text-noche">{"$" + total.toLocaleString("es-CO")}</strong>.
+            </p>
+          )}
         </div>
 
         <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-noche/50">
@@ -283,7 +320,10 @@ function ModalCombinaciones({
                 {[c.tipo, c.color, ...c.rasgos].filter(Boolean).join(" · ")}
               </p>
               {c.porque && <p className="mt-0.5 text-xs text-noche/50">{c.porque}</p>}
-              <OpcionesCombinacion combo={c} />
+              <OpcionesCombinacion
+                combo={c}
+                onPrincipal={(f) => setPrincipales((p) => ({ ...p, [i]: f }))}
+              />
             </div>
           ))}
         </div>

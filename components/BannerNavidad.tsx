@@ -6,12 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
 import { HREF_MIS_MARCAS } from "@/lib/secciones";
-import ModeloLola from "@/components/ModeloLola";
 
 // =====================================================================
 // El banner de arriba (diciembre de 2026, pedido de Juliana): mensajes
-// que pasan de lado, uno tras otro, junto a la modelo de LoleardLola
-// (components/ModeloLola.tsx). Cada uno lleva a su sección. En temporada
+// que pasan de lado, uno tras otro. Cada uno lleva a su sección. En temporada
 // (de diciembre al 6 de enero) lleva una guirnalda muy sutil con bolitas
 // rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
@@ -124,7 +122,6 @@ export default function BannerNavidad() {
         </>
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-2.5 pt-4 sm:gap-5 sm:px-6 lg:px-8">
-        <ModeloLola className="h-16 w-16 shrink-0 drop-shadow-sm sm:h-20 sm:w-20" />
         <div className="min-w-0 flex-1">
           <div className="overflow-hidden">
             <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>

@@ -76,10 +76,10 @@ export default function Navbar() {
         dentro ? "border-noche bg-noche/95" : "border-rosa-100 bg-white/80"
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rosa-400 text-white">
-            <span className="font-display text-xl">L</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-rosa-400 text-white">
+            <span className="font-display text-lg">L</span>
           </span>
           <span
             className={`font-display text-xl tracking-tight sm:text-2xl ${

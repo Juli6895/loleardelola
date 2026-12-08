@@ -2,23 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
 import { HREF_MIS_MARCAS } from "@/lib/secciones";
+import ModeloLola from "@/components/ModeloLola";
 
 // =====================================================================
-// La franja de arriba, con mensajes que van pasando (diciembre de 2026,
-// pedido de Juliana). Cada uno lleva a su sección. En temporada (de
-// diciembre al 6 de enero) lleva detalles navideños muy sutiles, con los
-// colores de la marca: copitos de nieve y una estrellita en rosa.
+// El banner de arriba (diciembre de 2026, pedido de Juliana): mensajes
+// que pasan de lado, uno tras otro, junto a la modelo de LoleardLola
+// (components/ModeloLola.tsx). Cada uno lleva a su sección. En temporada
+// (de diciembre al 6 de enero) lleva una guirnalda muy sutil con bolitas
+// rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
 
 // "Mis marcas favoritas" no es una página: la barra abre su lista
 // (components/Navbar.tsx escucha este evento).
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
 
-// corto: en celular, para que quepa en una línea y la franja no salte.
+// corto: en celular, para que no ocupe más de dos líneas.
 type Mensaje = { id: string; texto: string; corto?: string; href?: string; accion?: "marcas"; soloSinCuenta?: boolean };
 
 const MENSAJES: Mensaje[] = [
@@ -38,12 +40,20 @@ function esTemporadaNavidena(hoy = new Date()): boolean {
   return hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6);
 }
 
-/** Un copito de nieve pequeño, de líneas finas. */
-function Copo({ className = "" }: { className?: string }) {
+/** La guirnalda: un hilo plateado con bolitas de colores, muy tenue. */
+function Guirnalda() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`h-3 w-3 shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-      <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" />
-      <path d="M9.5 3.8L12 5.5l2.5-1.7M9.5 20.2L12 18.5l2.5 1.7" />
+    <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-4 w-full opacity-60" preserveAspectRatio="none">
+      <defs>
+        <pattern id="guirnalda" width="96" height="16" patternUnits="userSpaceOnUse">
+          <path d="M0 2 Q24 9 48 2 T96 2" fill="none" stroke="#c7cbd1" strokeWidth="1" />
+          <circle cx="12" cy="6.5" r="2.4" fill="#c84b5b" />
+          <circle cx="36" cy="6.5" r="2.4" fill="#5b8f6a" />
+          <circle cx="60" cy="6.5" r="2.4" fill="#6b8cc4" />
+          <circle cx="84" cy="6.5" r="2.4" fill="#c7cbd1" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="16" fill="url(#guirnalda)" />
     </svg>
   );
 }
@@ -51,7 +61,7 @@ function Copo({ className = "" }: { className?: string }) {
 /** Una estrellita de cuatro puntas. */
 function Estrella({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`h-3 w-3 shrink-0 ${className}`} fill="currentColor">
+    <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${className}`} fill="currentColor">
       <path d="M12 1.5c.5 5.3 2.7 7.6 8.5 10.5-5.8 2.9-8 5.2-8.5 10.5-.5-5.3-2.7-7.6-8.5-10.5C9.3 9.1 11.5 6.8 12 1.5z" />
     </svg>
   );
@@ -70,14 +80,18 @@ export default function BannerNavidad() {
 
   useEffect(() => {
     if (pausado) return;
-    const t = setInterval(() => setI((x) => x + 1), CADA_MS);
+    const t = setInterval(() => setI((x) => (x + 1) % mensajes.length), CADA_MS);
     return () => clearInterval(t);
-  }, [pausado]);
+  }, [pausado, mensajes.length]);
+
+  // En celular se puede pasar con el dedo.
+  const inicioX = useRef<number | null>(null);
+  const ir = (n: number) => setI(((n % mensajes.length) + mensajes.length) % mensajes.length);
 
   if (pathname?.startsWith("/admin")) return null;
-  const m = mensajes[i % mensajes.length];
+  const actual = i % mensajes.length;
 
-  const alTocar = () => {
+  const alTocar = (m: Mensaje) => {
     anotar("banner_clic", { mensaje: m.id });
     if (m.accion === "marcas") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -85,48 +99,85 @@ export default function BannerNavidad() {
     }
   };
 
-  const contenido = (
-    <span key={m.id} className="animate-banner inline-flex items-center gap-2">
-      {navidad && <Estrella className="text-rosa-400" />}
-      <span className="sm:hidden">{m.corto ?? m.texto}</span>
-      <span className="hidden sm:inline">{m.texto}</span>
-      <span aria-hidden className="text-rosa-500">→</span>
-    </span>
-  );
-
   return (
-    <div
-      className="relative overflow-hidden border-b border-rosa-200/70 bg-rosa-100 text-noche"
+    <section
+      aria-label="Novedades de LoleardLola"
+      className="relative overflow-hidden border-b border-rosa-100 bg-gradient-to-r from-rosa-100 via-rosa-50 to-white text-noche"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
       onBlur={() => setPausado(false)}
+      onTouchStart={(e) => (inicioX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (inicioX.current === null) return;
+        const dx = e.changedTouches[0].clientX - inicioX.current;
+        if (Math.abs(dx) > 40) ir(actual + (dx < 0 ? 1 : -1));
+        inicioX.current = null;
+      }}
     >
       {navidad && (
         <>
-          {/* Una guirnalda de puntitos, muy tenue, arriba de la franja. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] opacity-60"
-            style={{ backgroundImage: "radial-gradient(circle, #ec88a0 1px, transparent 1.5px)", backgroundSize: "14px 3px" }}
-          />
-          <Copo className="pointer-events-none absolute left-3 top-1/2 hidden -translate-y-1/2 text-rosa-300 sm:block" />
-          <Copo className="pointer-events-none absolute left-9 top-1.5 hidden h-2 w-2 text-rosa-300/70 sm:block" />
-          <Copo className="pointer-events-none absolute right-9 bottom-1.5 hidden h-2 w-2 text-rosa-300/70 sm:block" />
-          <Copo className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-rosa-300 sm:block" />
+          <Guirnalda />
+          <Estrella className="pointer-events-none absolute right-6 top-5 h-3 w-3 text-[#c7cbd1]" />
+          <Estrella className="pointer-events-none absolute right-14 bottom-3 hidden h-2 w-2 text-[#c7cbd1] sm:block" />
+          <Estrella className="pointer-events-none absolute right-24 top-6 hidden h-2 w-2 text-[#6b8cc4]/50 sm:block" />
         </>
       )}
-      <div className="mx-auto flex max-w-6xl items-center justify-center px-3 py-2 sm:px-10 text-center text-xs font-medium sm:text-[13px]" aria-live="polite">
-        {m.href ? (
-          <Link href={m.href} onClick={alTocar} className="hover:text-rosa-600">
-            {contenido}
-          </Link>
-        ) : (
-          <button type="button" onClick={alTocar} className="hover:text-rosa-600">
-            {contenido}
-          </button>
-        )}
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-2.5 pt-4 sm:gap-5 sm:px-6 lg:px-8">
+        <ModeloLola className="h-16 w-16 shrink-0 drop-shadow-sm sm:h-20 sm:w-20" />
+        <div className="min-w-0 flex-1">
+          <div className="overflow-hidden">
+            <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>
+              {mensajes.map((m, n) => {
+                const activo = n === actual;
+                const cuerpo = (
+                  <>
+                    {navidad && (
+                      <span className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-rosa-600 sm:text-[11px]">
+                        <Estrella className="h-2.5 w-2.5 text-[#c84b5b]/70" />
+                        Navidad en LoleardLola
+                        <Estrella className="h-2.5 w-2.5 text-[#5b8f6a]/70" />
+                      </span>
+                    )}
+                    <span className="flex items-center gap-3">
+                      <span className="line-clamp-2 font-display text-[15px] leading-snug sm:text-xl">
+                        <span className="sm:hidden">{m.corto ?? m.texto}</span>
+                        <span className="hidden sm:inline">{m.texto}</span>
+                      </span>
+                      <span aria-hidden className="hidden shrink-0 rounded-full bg-noche px-3 py-1 text-xs font-medium text-white transition group-hover:bg-rosa-500 sm:inline">
+                        Ver →
+                      </span>
+                    </span>
+                  </>
+                );
+                const clase = "group block w-full shrink-0 pr-2 text-left";
+                return m.href ? (
+                  <Link key={m.id} href={m.href} onClick={() => alTocar(m)} aria-hidden={!activo} tabIndex={activo ? 0 : -1} className={clase}>
+                    {cuerpo}
+                  </Link>
+                ) : (
+                  <button key={m.id} type="button" onClick={() => alTocar(m)} aria-hidden={!activo} tabIndex={activo ? 0 : -1} className={clase}>
+                    {cuerpo}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {/* Puntitos: cuál va y para saltar a otro. */}
+          <div className="mt-1.5 flex gap-1.5">
+            {mensajes.map((m, n) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => ir(n)}
+                aria-label={`Ver mensaje ${n + 1} de ${mensajes.length}`}
+                aria-current={n === actual}
+                className={`h-1.5 rounded-full transition-all ${n === actual ? "w-5 bg-rosa-500" : "w-1.5 bg-rosa-300/70 hover:bg-rosa-400"}`}
+              />
+            ))}
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

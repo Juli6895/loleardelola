@@ -9,6 +9,8 @@ export type SearchResult = {
   imageUrl: string;
   result: VisionResult;
   pinterestUrl?: string;
+  // Búsqueda escrita, sin foto (diciembre de 2026): lo que escribió.
+  texto?: string;
   // Ambas listas de comercios vienen del servidor (config de administración,
   // no editable desde la UI): cuáles excluir y/o a cuáles restringir.
   excludedMerchants?: string[];
@@ -35,14 +37,16 @@ const QUICK_BUDGETS = [
 // Para reactivar: poner true y descomentar el wire en `postAnalysis`.
 const BUDGET_ENABLED = false;
 
-// Caja de búsqueda: subir o pegar una foto, o el link de un pin.
+// Caja de búsqueda: subir o pegar una foto, el link de un pin, o escribir
+// lo que se busca.
 export default function SearchBox({ onResult }: Props) {
   const [pinUrl, setPinUrl] = useState("");
   // Mantenemos el budget como string para que el input se sienta natural
   // (vacío = sin presupuesto). Lo parseamos a número solo al enviar.
   const [budget, setBudget] = useState("");
   const [loading, setLoading] = useState(false);
-  const [modo, setModo] = useState<"foto" | "link">("foto");
+  const [modo, setModo] = useState<"foto" | "link" | "texto">("foto");
+  const [texto, setTexto] = useState("");
 
   function parseBudget(): number | null {
     const cleaned = budget.replace(/[^\d]/g, ""); // quita puntos, comas, $, etc.
@@ -80,6 +84,22 @@ export default function SearchBox({ onResult }: Props) {
       const data = await postAnalysis({ pinterestUrl: pinUrl.trim() });
       onResult({ ...data, pinterestUrl: pinUrl.trim() });
       toast.success("¡Outfit analizado!");
+    } catch (err: any) {
+      toast.error(err.message ?? "Algo salió mal");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function analizarTexto(e: React.FormEvent) {
+    e.preventDefault();
+    const t = texto.trim();
+    if (t.length < 3) return;
+    setLoading(true);
+    try {
+      const data = await postAnalysis({ texto: t });
+      onResult({ ...data, texto: t });
+      toast.success("¡Listo! Mira lo que encontramos");
     } catch (err: any) {
       toast.error(err.message ?? "Algo salió mal");
     } finally {
@@ -143,7 +163,11 @@ export default function SearchBox({ onResult }: Props) {
           Subir foto
         </button>
         <button type="button" aria-pressed={modo === "link"} onClick={() => setModo("link")} className={pestana(modo === "link")}>
-          Link de Pinterest
+          <span className="sm:hidden">Pinterest</span>
+          <span className="hidden sm:inline">Link de Pinterest</span>
+        </button>
+        <button type="button" aria-pressed={modo === "texto"} onClick={() => setModo("texto")} className={pestana(modo === "texto")}>
+          Escribir
         </button>
       </div>
 
@@ -238,6 +262,39 @@ export default function SearchBox({ onResult }: Props) {
             <span className="hidden sm:inline">o pégala con Ctrl+V · </span>Mejor de cuerpo entero y con buena luz
           </span>
         </label>
+      ) : modo === "texto" ? (
+        <form onSubmit={analizarTexto} className="mt-4 space-y-2">
+          <label htmlFor="texto-busqueda" className="sr-only">
+            Escribe lo que estás buscando
+          </label>
+          <textarea
+            id="texto-busqueda"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value.slice(0, 300))}
+            onKeyDown={(e) => {
+              // Enter busca; Shift+Enter hace un salto de línea.
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            rows={3}
+            maxLength={300}
+            placeholder="Ej: vestido midi rojo de lino para un matrimonio de día, con sandalias doradas"
+            disabled={loading}
+            className="w-full resize-none rounded-2xl border border-rosa-200 bg-rosa-50/40 px-5 py-3 text-sm outline-none transition placeholder:text-noche/35 focus:border-rosa-400 focus:bg-white disabled:opacity-50"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-noche/45">Di la prenda, el color y, si quieres, la ocasión. {texto.length}/300</span>
+            <button
+              type="submit"
+              disabled={loading || texto.trim().length < 3}
+              className="shrink-0 rounded-full bg-noche px-6 py-3 text-sm font-medium text-white transition hover:bg-rosa-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Buscar
+            </button>
+          </div>
+        </form>
       ) : (
         <form onSubmit={analyzePinterestUrl} className="mt-4 flex flex-col gap-2 sm:flex-row">
           <label htmlFor="pin-url" className="sr-only">

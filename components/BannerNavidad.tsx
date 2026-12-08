@@ -29,7 +29,7 @@ type Mensaje = { id: string; texto: string; corto?: string; href?: string; accio
 
 const MENSAJES: Mensaje[] = [
   { id: "registro", texto: "Regístrate y descubre más funcionalidades", href: "/entrar", soloSinCuenta: true },
-  { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil" },
+  { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil#colorimetria" },
   { id: "corazon", texto: "Guarda con corazón tus prendas favoritas y consúltalas aquí", corto: "Guarda tus favoritas con corazón y míralas aquí", href: "/mis-outfits" },
   { id: "marcas", texto: "Selecciona tus marcas favoritas", accion: "marcas" },
   { id: "filtros", texto: "Personaliza tu búsqueda con los filtros", href: HREF_MIS_MARCAS },

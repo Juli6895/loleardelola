@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <!-- La imagen de una búsqueda escrita (sin foto), en los colores de LoleardLola. -->
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf2f5"/>
+      <stop offset="0.55" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f9d9e3"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#fondo)"/>
+  <circle cx="300" cy="350" r="120" fill="#ffffff"/>
+  <g fill="none" stroke="#d9668a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M300 300c0-14 10-24 24-24s24 10 24 24c0 12-8 19-18 23-4 2-6 5-6 9v6"/>
+    <path d="M324 338 210 404c-9 5-5 18 5 18h218c10 0 14-13 5-18l-114-66"/>
+  </g>
+  <text x="300" y="555" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="40" fill="#111111">Lo que escribiste</text>
+  <text x="300" y="600" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" fill="#11111199">Búsqueda sin foto · LoleardLola</text>
+</svg>

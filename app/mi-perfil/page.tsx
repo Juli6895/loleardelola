@@ -7,6 +7,7 @@ import SubNavCuenta from "@/components/SubNavCuenta";
 import EncabezadoSeccion from "@/components/EncabezadoSeccion";
 import GenerarManual from "@/components/GenerarManual";
 import { fetchConDispositivo } from "@/lib/device-id";
+import ColorimetriaGratis from "@/components/ColorimetriaGratis";
 import { SILUETAS } from "@/lib/image-consulting/morfologia";
 import { PERSONALIDADES } from "@/lib/image-consulting/personalidad";
 import {
@@ -208,6 +209,13 @@ export default function MiPerfilPage() {
 
       {/* Quién eres, tu nombre, y qué destraba la membresía. */}
       <CabeceraCuenta />
+
+      {/* Gratis y sin cuenta: tres preguntas y su paleta (diciembre de 2026). */}
+      <ColorimetriaGratis
+        pielGuardada={perfil?.tono_piel}
+        cabelloGuardado={perfil?.color_cabello}
+        subtonoGuardado={perfil?.subtono}
+      />
 
       <form
         onSubmit={guardarPerfil}

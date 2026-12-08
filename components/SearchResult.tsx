@@ -18,7 +18,7 @@ import type { SearchResult as Result } from "./SearchBox";
 
 // Renderiza los resultados del análisis: imagen, chips de búsqueda,
 // botón "buscar todo el outfit" y botón "guardar outfit"
-export default function SearchResult({ data }: { data: Result }) {
+export default function SearchResult({ data, onGuardado }: { data: Result; onGuardado?: () => void }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   // Índices de prendas que la usuaria quitó con la "x" del chip.
@@ -99,6 +99,7 @@ export default function SearchResult({ data }: { data: Result }) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Error al guardar");
       setSaved(true);
+      onGuardado?.();
       toast.success("¡Outfit guardado en tu perfil!");
     } catch (e: any) {
       toast.error(e.message ?? "No se pudo guardar");
@@ -111,19 +112,29 @@ export default function SearchResult({ data }: { data: Result }) {
     <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-2">
         <div className="overflow-hidden rounded-2xl border border-rosa-100 bg-white shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={data.imageUrl}
-            alt="Outfit analizado"
-            className="h-auto w-full object-cover"
-          />
+          {data.texto ? (
+            // Búsqueda escrita: en vez de la foto, lo que escribió.
+            <div className="flex min-h-[220px] flex-col justify-center gap-3 bg-gradient-to-br from-rosa-50 via-white to-rosa-100 p-6 sm:min-h-[320px] sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-widest text-rosa-500">Lo que escribiste</p>
+              <p className="font-display text-2xl leading-snug text-noche sm:text-3xl">“{data.texto}”</p>
+            </div>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={data.imageUrl}
+                alt="Outfit analizado"
+                className="h-auto w-full object-cover"
+              />
+            </>
+          )}
         </div>
       </div>
 
       <div className="lg:col-span-3">
         <div className="rounded-2xl border border-rosa-100 bg-white p-6 shadow-sm">
           <h2 className="font-display text-2xl text-noche">
-            Esto fue lo que vimos en la foto
+            {data.texto ? "Esto fue lo que entendimos" : "Esto fue lo que vimos en la foto"}
           </h2>
           <p className="mt-1 text-sm text-noche/60">
             Toca cada prenda en <strong className="font-semibold text-noche">negrilla</strong> para ver su

@@ -423,10 +423,13 @@ export type ProductoVtex = {
 export async function tramoVtex(
   t: Tienda,
   desde: number,
-  orden = "OrderByBestDiscountDESC"
+  orden = "OrderByBestDiscountDESC",
+  // Búsqueda por texto en la tienda (ft de VTEX), ej. "tenis".
+  busqueda?: string
 ): Promise<{ productos: ProductoVtex[]; fallo: boolean } | null> {
+  const ft = busqueda ? `&ft=${encodeURIComponent(busqueda)}` : "";
   const url = (d: number, n: number) =>
-    `https://${t.host}/api/catalog_system/pub/products/search?O=${orden}&_from=${d}&_to=${d + n - 1}`;
+    `https://${t.host}/api/catalog_system/pub/products/search?O=${orden}&_from=${d}&_to=${d + n - 1}${ft}`;
   const comoLista = (x: unknown) => (Array.isArray(x) ? (x as ProductoVtex[]) : []);
   const entero = await pagina(url(desde, 50), comoLista);
   if (entero) return { productos: entero, fallo: false };

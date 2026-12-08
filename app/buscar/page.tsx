@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SearchBox, { type SearchResult as R } from "@/components/SearchBox";
 import SearchResult from "@/components/SearchResult";
 import Link from "next/link";
@@ -12,9 +12,11 @@ import { useAnotarUnaVez } from "@/lib/use-evento";
 // la caja para subir la foto o pegar el pin, y los tres pasos en íconos.
 // Lo demás (cupos, tips) va en una línea.
 
+const ULTIMA_BUSQUEDA = "loleardelola:ultima-busqueda";
+
 const PASOS: Array<{ titulo: string; icono: React.ReactNode }> = [
   {
-    titulo: "Sube la foto o el pin",
+    titulo: "Sube la foto, el pin o escríbelo",
     icono: <path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5M12 4v11m0-11-4 4m4-4 4 4" />,
   },
   {
@@ -39,6 +41,30 @@ export default function BuscarPage() {
   // Guardar outfits: sin cuenta no se puede (TOPES.anonimo.outfits = 0).
   const puedeGuardar = (TOPES[usuario?.plan ?? "anonimo"].outfits ?? 1) > 0;
   const [result, setResult] = useState<R | null>(null);
+  // La última búsqueda queda guardada en este aparato: al volver de una
+  // tienda o de otra sección sigue ahí, hasta que la guarde en Mis outfits
+  // o busque otra (diciembre de 2026, pedido de Juliana).
+  useEffect(() => {
+    try {
+      const guardada = localStorage.getItem(ULTIMA_BUSQUEDA);
+      if (guardada) setResult(JSON.parse(guardada) as R);
+    } catch {
+      // Si no se puede leer, se empieza en blanco.
+    }
+  }, []);
+  function nuevoResultado(r: R) {
+    setResult(r);
+    try {
+      localStorage.setItem(ULTIMA_BUSQUEDA, JSON.stringify(r));
+    } catch {
+      // Sin espacio o en modo privado: solo no queda guardada.
+    }
+  }
+  function olvidarBusqueda() {
+    try {
+      localStorage.removeItem(ULTIMA_BUSQUEDA);
+    } catch {}
+  }
   // Las promos siguen lo que se detectó en la foto (vestido, blusa...).
   const tipos = Array.from(
     new Set((result?.result.prendas ?? []).map((p) => p.tipo).filter((t): t is string => !!t))
@@ -61,7 +87,7 @@ export default function BuscarPage() {
           </div>
 
           <div className="relative mt-7">
-            <SearchBox onResult={setResult} />
+            <SearchBox onResult={nuevoResultado} />
           </div>
 
           {/* Cupos en una línea. */}
@@ -107,7 +133,13 @@ export default function BuscarPage() {
           </ol>
         )}
 
-        {result && <SearchResult data={result} />}
+        {result && (
+          <SearchResult
+            key={(result.texto ?? "") + result.imageUrl}
+            data={result}
+            onGuardado={olvidarBusqueda}
+          />
+        )}
 
         {tipos.length > 0 && (
           <Link

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyzeImage, extraerConMotivo } from "@/lib/vision";
-import { analyzeImageWithClaude } from "@/lib/garment-ai";
+import { analyzeImageWithClaude, analyzeTextWithClaude } from "@/lib/garment-ai";
 import { uploadImage } from "@/lib/cloudinary";
 import { getExcludedMerchants } from "@/lib/merchant-exclusions";
 import { getAllowedMerchants } from "@/lib/merchant-allowlist";
@@ -16,6 +16,9 @@ import { anotarConsumoGoogleVision } from "@/lib/costos";
 //   - { pinterestUrl: string }          → extrae og:image y analiza
 //   - { imageUrl: string }              → analiza URL pública
 //   - { imageBase64: "data:image/..." } → sube a Cloudinary + analiza
+//   - { texto: "vestido midi rojo..." } → sin foto: lo que la usuaria
+//     escribió (diciembre de 2026). Solo con Claude; la imagen que se
+//     devuelve es la ilustración de public/outfit-escrito.svg.
 //   - opcional: { budgetCop: number }   → presupuesto total en COP; Claude
 //     reparte el monto y devuelve priceMaxCop por prenda.
 // Devuelve: { imageUrl, result, source, excludedMerchants, allowedMerchants }
@@ -29,6 +32,10 @@ import { anotarConsumoGoogleVision } from "@/lib/costos";
 //   3. Si ambos fallan, devuelve 500.
 //
 // Loguea qué motor se usó para poder evaluar calidad en producción.
+// Búsqueda escrita: hasta cuántos caracteres, y la imagen que la acompaña.
+const TEXTO_MAXIMO = 300;
+const IMAGEN_TEXTO = "/outfit-escrito.svg";
+
 export async function POST(req: Request) {
   try {
     // El tope se revisa ANTES de analizar: si ya no le quedan
@@ -46,8 +53,17 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     let imageUrl: string | null = null;
+    const texto = typeof body.texto === "string" ? body.texto.trim().replace(/s+/g, " ") : "";
 
-    if (body.pinterestUrl) {
+    if (texto) {
+      if (texto.length < 3 || texto.length > TEXTO_MAXIMO) {
+        return NextResponse.json(
+          { error: `Cuéntanos qué buscas en máximo ${TEXTO_MAXIMO} caracteres.` },
+          { status: 400 }
+        );
+      }
+      imageUrl = IMAGEN_TEXTO;
+    } else if (body.pinterestUrl) {
       // Antes esto solo devolvía true/false, sin decir por qué falló —
       // el mismo mensaje genérico salía si el link estaba mal escrito,
       // si Pinterest se demoró, o si bloqueó el request. Con el motivo
@@ -86,7 +102,20 @@ export async function POST(req: Request) {
         ? Math.round(body.budgetCop)
         : null;
 
-    const result = await analyzeWithFallback(imageUrl!, budgetCop);
+    let result: { data: VisionResult; source: "claude" | "vision" };
+    if (texto) {
+      const data = await analyzeTextWithClaude(texto);
+      if (data.searchTerms.length === 0) {
+        registrar("busqueda_error", contextoDe(req, tope.usuario?.id), { motivo: "texto-sin-prendas" });
+        return NextResponse.json(
+          { error: "No entendimos qué prenda buscas. Prueba con algo como «vestido midi rojo de lino»." },
+          { status: 400 }
+        );
+      }
+      result = { data, source: "claude" };
+    } else {
+      result = await analyzeWithFallback(imageUrl!, budgetCop);
+    }
 
     // Se cuenta solo si el análisis salió bien: una foto que falló no
     // le debe gastar una búsqueda a nadie.
@@ -98,12 +127,14 @@ export async function POST(req: Request) {
     registrar("busqueda_ok", contextoDe(req, tope.usuario.id), {
       motor: result.source,
       prendas: result.data.prendas.length,
+      por: texto ? "texto" : "foto",
     });
 
     return NextResponse.json({
       imageUrl,
       result: result.data,
       source: result.source,
+      ...(texto ? { texto } : {}),
       excludedMerchants: getExcludedMerchants(),
       allowedMerchants: getAllowedMerchants(),
       tiendasInstagram: getTiendasInstagram(),

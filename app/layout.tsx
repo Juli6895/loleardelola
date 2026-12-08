@@ -5,6 +5,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import BannerNavidad from "@/components/BannerNavidad";
 import Acompanante from "@/components/Acompanante";
+import LoQueTePierdes from "@/components/LoQueTePierdes";
 import { INSTAGRAM } from "@/lib/secciones";
 import Providers from "@/components/Providers";
 import InstalarApp from "@/components/InstalarApp";
@@ -97,6 +98,7 @@ export default function RootLayout({
           </footer>
           <InstalarApp />
           <Acompanante />
+          <LoQueTePierdes />
           <ErroresGlobales />
           <RevisarPagoPendiente />
         </Providers>

@@ -31,9 +31,9 @@ const CONSEJOS: Consejo[] = [
   },
   {
     id: "colorimetria",
-    texto: "¿Quieres conocer tu colorimetría? Llena tu perfil y descubre los colores que te iluminan la cara.",
-    enlace: "Ir a mi perfil",
-    href: "/mi-perfil",
+    texto: "¿Quieres conocer tu colorimetría? Es gratis: responde tres preguntas y descubre los colores que te iluminan la cara.",
+    enlace: "Consultar mi colorimetría",
+    href: "/mi-perfil#colorimetria",
   },
   {
     id: "tendencias",
@@ -112,11 +112,14 @@ export default function Acompanante() {
   useEffect(() => {
     if (!PAGINAS.includes(ruta)) return;
     if (leer(LLAVE_VISITA, sessionStorage)) return;
+    // La visita en que salió "lo que te pierdes" (components/LoQueTePierdes) no sale consejo.
+    if (leer("perdiendo_esta_visita", sessionStorage)) return;
     const ultimo = Number(leer(LLAVE_ULTIMO, localStorage) ?? 0);
     if (Date.now() - ultimo < CADA_MS) return;
 
     const t = setTimeout(() => {
       if (document.querySelector("[data-instalar-app]")) return;
+      if (leer("perdiendo_esta_visita", sessionStorage)) return;
       const c = siguiente();
       guardar(LLAVE_VISITA, "1", sessionStorage);
       guardar(LLAVE_ULTIMO, String(Date.now()), localStorage);

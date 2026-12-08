@@ -25,8 +25,8 @@ const LINKS = [
 ];
 const LINKS_DESPUES_DE_MARCAS = [
   { href: "/tendencias", label: "Tendencias" },
-  // La presentación de la app: el inicio ahora es Promociones (app/page.tsx).
-  { href: "/inicio", label: "Cómo funciona" },
+  // "Cómo funciona" (/inicio) salió del menú en diciembre de 2026, a
+  // pedido de Juliana; la página sigue existiendo.
   { href: "/preguntas", label: "Preguntas" },
 ];
 

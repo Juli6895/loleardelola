@@ -355,32 +355,61 @@ export async function analyzeImageWithClaude(
   const { base64, mediaType } = await fetchImageAsBase64(imageUrl);
   const client = new Anthropic({ apiKey });
 
+  const imagen: Anthropic.ImageBlockParam = {
+    type: "image",
+    source: { type: "base64", media_type: mediaType, data: base64 },
+  };
+  return conHaikuPrimero(client, imagen, options);
+}
+
+/**
+ * Lo mismo, pero sin foto: la usuaria escribió lo que busca ("vestido
+ * midi rojo de lino para un matrimonio de día"). Diciembre de 2026, a
+ * pedido de Juliana. Sale con las mismas prendas y términos que una foto.
+ */
+export async function analyzeTextWithClaude(texto: string): Promise<VisionResult> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw new Error("Falta ANTHROPIC_API_KEY");
+  const client = new Anthropic({ apiKey });
+  return conHaikuPrimero(client, null, {}, texto);
+}
+
+/** Primero Haiku y, si falla o no reconoce ninguna prenda, Sonnet. */
+async function conHaikuPrimero(
+  client: Anthropic,
+  imagen: Anthropic.ImageBlockParam | null,
+  options: AnalyzeOptions,
+  texto?: string
+): Promise<VisionResult> {
   if (process.env.BUSQUEDA_SOLO_SONNET === "1") {
-    return analizarOutfit(client, MODEL_OUTFIT, base64, mediaType, options);
+    return analizarOutfit(client, MODEL_OUTFIT, imagen, options, texto);
   }
   try {
-    const barato = await analizarOutfit(client, MODEL_BUSQUEDA_BARATO, base64, mediaType, options);
+    const barato = await analizarOutfit(client, MODEL_BUSQUEDA_BARATO, imagen, options, texto);
     if (barato.searchTerms.length > 0) return barato;
     console.warn("[garment-ai] Haiku no reconoció ninguna prenda: se repite con Sonnet");
   } catch (e: any) {
     console.warn("[garment-ai] Haiku falló, se repite con Sonnet:", e?.message ?? e);
   }
-  return analizarOutfit(client, MODEL_OUTFIT, base64, mediaType, options);
+  return analizarOutfit(client, MODEL_OUTFIT, imagen, options, texto);
 }
 
 /** Una llamada de análisis de outfit con el modelo que se le diga. */
 async function analizarOutfit(
   client: Anthropic,
   modelo: string,
-  base64: string,
-  mediaType: SupportedMedia,
-  options: AnalyzeOptions
+  // null: no hay foto, la usuaria escribió lo que busca (`texto`).
+  imagen: Anthropic.ImageBlockParam | null,
+  options: AnalyzeOptions,
+  escrito?: string
 ): Promise<VisionResult> {
 
   // Construir el mensaje del usuario. Si hay presupuesto, lo metemos en el
   // texto para que Claude lo use al calcular priceMaxCop.
   const budget = options.budgetCop && options.budgetCop > 0 ? options.budgetCop : null;
-  const userText = budget
+  const userText = !imagen
+    ? `NO hay foto: la usuaria escribió lo que está buscando: "${escrito ?? ""}". Reporta con report_outfit las prendas que describe, como si las vieras puestas en la foto. Toma solo lo que dice o lo que su descripción deja claro (si dice "para un matrimonio de día", la ocasión es formal); deja "" lo que no diga, sin adivinar. No agregues prendas que no menciona. Si no dice el género, usa "mujer". En "observacion" resume lo que pidió. NO incluyas priceMaxCop.`
+    : budget
     ? `Analiza este outfit. Presupuesto total disponible: ${budget.toLocaleString("es-CO")} COP. Distribuye ese total entre las prendas y devuelve priceMaxCop por cada una. Reporta con report_outfit.`
     : "Analiza este outfit y reporta las prendas con report_outfit. NO incluyas priceMaxCop (no hay presupuesto definido).";
 
@@ -408,14 +437,7 @@ async function analizarOutfit(
       {
         role: "user",
         content: [
-          {
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: mediaType,
-              data: base64,
-            },
-          },
+          ...(imagen ? [imagen] : []),
           {
             type: "text",
             text: userText,

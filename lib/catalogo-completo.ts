@@ -25,6 +25,7 @@ import type { Promo } from "./promos-guardadas";
 import { cumpleEstilos, estilosDe, type Estilo } from "./estilo-prenda";
 import { cumplePrecio, type RangoPrecio } from "./precio-filtro";
 import { cumplePrenda, esSubCalzado } from "./grupos-prenda";
+import { esCalzado } from "./calzado";
 
 // =====================================================================
 // "Ver todo" en Promociones: todas las prendas de una marca
@@ -45,6 +46,12 @@ const POR_PAGINA = 50;
 // siguen leyendo hasta juntar estas, sin pasar de PAGINAS_MAX.
 const MINIMO = 12;
 const PAGINAS_MAX = 4;
+// Solo zapatos: en las tiendas de ropa los zapatos quedan detrás de
+// cientos de prendas, y en 4 páginas no salía ninguno (Chevignon,
+// Americanino, H&M; diciembre de 2026). En VTEX se le pide a la tienda
+// que busque cada palabra de zapato; en las demás se leen más páginas.
+const PALABRAS_ZAPATO = ["zapatos", "tenis", "sandalias", "botas", "calzado", "mocasines", "baletas", "tacones", "zuecos"];
+const PAGINAS_MAX_ZAPATOS = 10;
 // VTEX no deja pedir más allá de este punto de la lista.
 const VTEX_MAXIMO = 2500;
 
@@ -74,6 +81,21 @@ async function paginaVtex(t: Tienda, n: number): Promise<ProductoVtex[] | null> 
   if (desde >= VTEX_MAXIMO) return [];
   const tramo = await tramoVtex(t, desde, "OrderByReleaseDateDESC");
   return tramo ? tramo.productos : null;
+}
+
+/**
+ * Solo zapatos en VTEX: la página n de cada palabra de zapato, juntas.
+ * `completa`: alguna palabra trajo la página llena (hay más).
+ */
+async function paginaVtexZapatos(t: Tienda, n: number): Promise<{ productos: ProductoVtex[]; completa: boolean } | null> {
+  const desde = (n - 1) * POR_PAGINA;
+  if (desde >= VTEX_MAXIMO) return { productos: [], completa: false };
+  const tramos = await Promise.all(PALABRAS_ZAPATO.map((p) => tramoVtex(t, desde, "OrderByReleaseDateDESC", p)));
+  if (tramos.every((x) => x === null)) return null;
+  return {
+    productos: tramos.flatMap((x) => x?.productos ?? []),
+    completa: tramos.some((x) => (x?.productos.length ?? 0) >= POR_PAGINA),
+  };
 }
 
 /**
@@ -134,8 +156,26 @@ export async function prendasDeLaMarca(
   const conTalla = new Set(tallas);
   const salida = new Map<string, Promo>();
 
+  // ¿Pidió solo zapatos (Zapatos, o tenis, botas...)?
+  const soloZapatos = buscados.size > 0 && Array.from(buscados).every((x) => esSubCalzado(x) || esCalzado(x));
+  if (soloZapatos && t.plataforma === "vtex") {
+    let m = desde;
+    for (let leidas = 0; leidas < 3 && salida.size < MINIMO; leidas++, m++) {
+      const r = await paginaVtexZapatos(t, m);
+      if (!r) return { prendas: Array.from(salida.values()), siguiente: null, fallo: true };
+      for (const p of r.productos) {
+        const f = filaVtex(t, p, null);
+        const promo = f && aPromo(f, buscados, conTalla, estilos, seccion, precios);
+        if (promo && !salida.has(promo.url.split("?")[0])) salida.set(promo.url.split("?")[0], promo);
+      }
+      if (!r.completa) return { prendas: Array.from(salida.values()), siguiente: null };
+    }
+    return { prendas: Array.from(salida.values()), siguiente: m };
+  }
+  const maximo = soloZapatos ? PAGINAS_MAX_ZAPATOS : PAGINAS_MAX;
+
   let n = desde;
-  for (let leidas = 0; leidas < PAGINAS_MAX && salida.size < MINIMO; leidas++, n++) {
+  for (let leidas = 0; leidas < maximo && salida.size < MINIMO; leidas++, n++) {
     const productos =
       t.plataforma === "shopify"
         ? await paginaShopify(t, n)

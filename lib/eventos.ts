@@ -134,6 +134,12 @@ export const EVENTOS = [
   "otras_secciones_clic",
   "instagram_tienda_clic",
   "banner_clic",
+  // Lo que se pierde quien no tiene cuenta (components/LoQueTePierdes).
+  "perdiendo_visto",
+  "perdiendo_clic",
+  // La colorimetría gratis de Mi perfil (components/ColorimetriaGratis).
+  "colorimetria_gratis",
+  "colorimetria_a_membresia",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",
   "consejo_clic",

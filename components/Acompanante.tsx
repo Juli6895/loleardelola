@@ -112,14 +112,15 @@ export default function Acompanante() {
   useEffect(() => {
     if (!PAGINAS.includes(ruta)) return;
     if (leer(LLAVE_VISITA, sessionStorage)) return;
-    // La visita en que salió "lo que te pierdes" (components/LoQueTePierdes) no sale consejo.
-    if (leer("perdiendo_esta_visita", sessionStorage)) return;
+    // La visita en que salió "lo que te pierdes" (components/LoQueTePierdes)
+    // o el aviso de Lola (components/AvisoLola) no sale consejo.
+    if (leer("perdiendo_esta_visita", sessionStorage) || leer("lola_esta_visita", sessionStorage)) return;
     const ultimo = Number(leer(LLAVE_ULTIMO, localStorage) ?? 0);
     if (Date.now() - ultimo < CADA_MS) return;
 
     const t = setTimeout(() => {
       if (document.querySelector("[data-instalar-app]")) return;
-      if (leer("perdiendo_esta_visita", sessionStorage)) return;
+      if (leer("perdiendo_esta_visita", sessionStorage) || leer("lola_esta_visita", sessionStorage)) return;
       const c = siguiente();
       guardar(LLAVE_VISITA, "1", sessionStorage);
       guardar(LLAVE_ULTIMO, String(Date.now()), localStorage);

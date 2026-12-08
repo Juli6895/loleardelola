@@ -10,8 +10,8 @@ import type { PerfilSilueta } from "@/types";
 // Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
 // el formulario y todo lo que la app sabe de ella, arranca la asesoría,
 // propone prendas reales de las tiendas y pregunta lo que haga falta.
-// La conversación vive en este navegador (localStorage) para que no se
-// pierda si cambia de página.
+// La conversación se guarda en su cuenta (lola_memoria) y en este
+// navegador, para seguirla donde quedó. Solo con membresía.
 // =====================================================================
 
 type Producto = {
@@ -115,12 +115,17 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<{ texto: string; membresia: boolean } | null>(null);
+  // null mientras se averigua.
+  const [conMembresia, setConMembresia] = useState<boolean | null>(null);
   const abajo = useRef<HTMLDivElement>(null);
 
-  // Si dejó una conversación a medias, se retoma.
+  // Si dejó una conversación a medias, se retoma: primero la de este
+  // navegador (al instante) y luego la de su cuenta, si va más adelante
+  // (la empezó en otro dispositivo).
   useEffect(() => {
     const g = leer();
-    if (g && g.mensajes.length > 0) {
+    const enLocal = g?.mensajes.length ?? 0;
+    if (g && enLocal > 0) {
       // Las que quedaron buscándose cuando se fue, ya no llegan: fuera.
       g.mensajes = g.mensajes.map((m) =>
         m.prendas ? { ...m, prendas: m.prendas.map((p) => ({ ...p, productos: p.productos ?? [] })) } : m
@@ -129,6 +134,43 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       setOpciones(g.opciones ?? []);
       setAbierta(true);
     }
+    // Si llegó desde el banner o el aviso (#lola), se la muestra (otra vez
+    // cuando termina de cargar, porque lo de arriba mueve la página).
+    const mostrar = () => {
+      if (window.location.hash === "#lola") {
+        document.getElementById("lola")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+    setTimeout(mostrar, 400);
+    fetchConDispositivo("/api/asesora")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        setTimeout(mostrar, 600);
+        if (!j) return;
+        setConMembresia(!!j.conMembresia);
+        if (!j.conMembresia) {
+          setAbierta(false);
+          return;
+        }
+        const delServidor: Mensaje[] = Array.isArray(j.mensajes) ? j.mensajes : [];
+        if (delServidor.length <= enLocal) return;
+        // Fotos solo de las últimas sugerencias; las viejas quedan en texto.
+        const desde = delServidor.length - 4;
+        const restaurada = delServidor.map((m, i) =>
+          m.prendas
+            ? { ...m, prendas: m.prendas.map((p) => ({ ...p, productos: i >= desde ? undefined : [] })) }
+            : m
+        );
+        setMensajes(restaurada);
+        setOpciones([]);
+        setAbierta(true);
+        guardar({ mensajes: restaurada, opciones: [] });
+        restaurada.forEach((m, i) => {
+          if (m.prendas?.length && i >= desde) buscarFotos(i, m.prendas, []);
+        });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -143,11 +185,21 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       const res = await fetchConDispositivo("/api/asesora", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // A Lola solo le va el texto: las fotos de las prendas no le hacen falta.
-        body: JSON.stringify({ mensajes: lista.map((m) => ({ rol: m.rol, texto: m.texto })) }),
+        // A Lola le va el texto y qué prendas sugirió (para no perder el
+        // hilo); las fotos no le hacen falta.
+        body: JSON.stringify({
+          mensajes: lista.map((m) => ({
+            rol: m.rol,
+            texto: m.texto,
+            ...(m.prendas?.length
+              ? { prendas: m.prendas.map((p) => ({ tipo: p.tipo, color: p.color, porQue: p.porQue })) }
+              : {}),
+          })),
+        }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 402) setConMembresia(false);
         setError({ texto: j.error ?? "Lola no pudo responder. Intenta de nuevo.", membresia: j.destrabaCon === "membresia" });
         return;
       }
@@ -205,6 +257,27 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     setMensajes(lista);
     setTexto("");
     enviar(lista);
+  }
+
+  if (conMembresia === false) {
+    return (
+      <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
+        <FotoLola tamano="h-14 w-14" letra="text-2xl" />
+        <div className="flex-1">
+          <p className="font-display text-xl text-noche">Habla con Lola, tu asesora virtual</p>
+          <p className="mt-1 text-sm text-noche/70">
+            Lola te conoce, te pregunta y te asesora con prendas que están hoy en las tiendas, y recuerda lo que le
+            cuentas para la próxima vez. Para activar a Lola necesitas la membresía.
+          </p>
+        </div>
+        <Link
+          href="/membresia"
+          className="whitespace-nowrap rounded-full bg-noche px-5 py-2.5 text-center text-sm font-medium text-white transition hover:bg-rosa-500"
+        >
+          Activar con membresía
+        </Link>
+      </div>
+    );
   }
 
   if (!abierta) {

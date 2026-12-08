@@ -137,6 +137,8 @@ export const EVENTOS = [
   // Lo que se pierde quien no tiene cuenta (components/LoQueTePierdes).
   "perdiendo_visto",
   "perdiendo_clic",
+  "aviso_lola_visto",
+  "aviso_lola_clic",
   // La colorimetría gratis de Mi perfil (components/ColorimetriaGratis).
   "colorimetria_gratis",
   "colorimetria_a_membresia",

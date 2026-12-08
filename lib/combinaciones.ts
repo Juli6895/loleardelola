@@ -12,6 +12,7 @@ import { PROYECCIONES } from "./image-consulting/proyeccion";
 import { PERSONALIDADES } from "./image-consulting/personalidad";
 import type { ClosetCategory } from "@/types";
 import { anotarConsumo } from "./costos";
+import { tendenciasParaElManual } from "./tendencias";
 
 // =====================================================================
 // "Buscar combinaciones" desde el clóset
@@ -109,6 +110,8 @@ REGLAS:
 
 10. NUNCA hables de disimular, esconder ni corregir el cuerpo.
 
+11. Lo que quiere proyectar decide también el COLOR y los ESTAMPADOS, de pies a cabeza (zapatos incluidos), y las TENDENCIAS te dan con qué hacerlo. Si quiere proyectar CREATIVIDAD, atrévete: mezcla colores y estampados (por ejemplo, de las tendencias 2027, lunares con rayas), y que los zapatos o el bolso entren en ese juego. Si quiere AUTORIDAD o ELEGANCIA, pocas piezas, lisas, estructuradas y de colores sobrios. Si quiere CERCANÍA, colores suaves y texturas amables. Usa una tendencia cuando le sirve a ella y a lo que quiere proyectar, no porque sí; y nunca una que no vaya con su edad o su silueta.
+
 Llama siempre a report_outfit.`;
 
 const REPORT_TOOL: Anthropic.Tool = {
@@ -202,7 +205,7 @@ async function armarOutfit(
             : []),
           {
             type: "text" as const,
-            text: `LA PRENDA QUE YA TIENE (la protagonista${foto ? ", es la de la foto" : ""}): ${prenda}.\n\nSU PERFIL:\n\n${datosDePerfil}`,
+            text: `LA PRENDA QUE YA TIENE (la protagonista${foto ? ", es la de la foto" : ""}): ${prenda}.\n\nSU PERFIL:\n\n${datosDePerfil}\n\nTENDENCIAS (contexto, no obligación):\n${tendenciasParaElManual()}`,
           },
         ],
       },

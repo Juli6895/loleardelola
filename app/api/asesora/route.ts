@@ -7,21 +7,73 @@ import { inferirSiluetaPorMedidas } from "@/lib/image-consulting/morfologia";
 import { inferirContraste, inferirEstacion } from "@/lib/image-consulting/colorimetria";
 import {
   conversarConLola,
+  juntarNotas,
   MAX_MENSAJES,
   MAX_RESPUESTAS_DIA,
-  MAX_RESPUESTAS_DIA_GRATIS,
   type DatosPerfil,
+  type Hilo,
+  type Memoria,
   type Mensaje,
+  type PrendaPropuesta,
 } from "@/lib/asesora";
 
-// POST /api/asesora  { mensajes: [{ rol: "lola" | "clienta", texto }] }
+// GET  /api/asesora → { mensajes, conMembresia } — la conversación guardada,
+//   para seguirla donde quedó (en cualquier dispositivo).
+// POST /api/asesora  { mensajes: [{ rol, texto, prendas? }] }
 //   → { mensaje, opciones, prendas, perfil? } — la siguiente respuesta de
-//     Lola (lib/asesora.ts). La conversación la guarda el navegador y la
-//     manda completa cada vez. Lo que Lola aprende del perfil en la
-//     conversación se guarda en la cuenta (perfil va en la respuesta).
+//     Lola (lib/asesora.ts). Lo que aprende del perfil se guarda en la
+//     cuenta; la conversación, el hilo (de qué prenda hablan) y lo que va
+//     sabiendo de ella, en lola_memoria (supabase/migracion-memoria-lola.sql).
+//     Una lista vacía empieza conversación nueva: lo que sabe de ella sigue.
 //
-// Con membresía conversa todo lo que quiera (hasta MAX_RESPUESTAS_DIA);
-// sin ella, unas pocas respuestas al día para que la conozca.
+// Lola es solo con membresía (hasta MAX_RESPUESTAS_DIA respuestas al día).
+
+const SIN_TABLA = (e: any) => e?.code === "PGRST205" || e?.code === "42P01";
+
+type MemoriaGuardada = Memoria & { conversacion: Mensaje[] };
+
+async function leerMemoria(userId: string): Promise<MemoriaGuardada> {
+  const vacia: MemoriaGuardada = { notas: [], hilo: {}, conversacion: [] };
+  const { data, error } = await supabaseAdmin()
+    .from("lola_memoria")
+    .select("conversacion, hilo, notas")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    if (!SIN_TABLA(error)) console.error("[api/asesora] memoria", error);
+    return vacia;
+  }
+  if (!data) return vacia;
+  return {
+    conversacion: Array.isArray(data.conversacion) ? data.conversacion : [],
+    hilo: (data.hilo ?? {}) as Hilo,
+    notas: Array.isArray(data.notas) ? data.notas : [],
+  };
+}
+
+async function guardarMemoria(userId: string, conversacion: Mensaje[], hilo: Hilo, notas: string[]) {
+  const { error } = await supabaseAdmin()
+    .from("lola_memoria")
+    .upsert({ user_id: userId, conversacion, hilo, notas, updated_at: new Date().toISOString() });
+  if (error && !SIN_TABLA(error)) console.error("[api/asesora] guardar memoria", error);
+}
+
+/** Solo lo que hace falta guardar de cada prenda (las fotos se buscan de nuevo). */
+function prendasLimpias(v: unknown): PrendaPropuesta[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const r = v
+    .filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim())
+    .slice(0, 4)
+    .map((p: any) => ({
+      tipo: String(p.tipo).slice(0, 60),
+      color: typeof p.color === "string" ? p.color.slice(0, 40) : "",
+      porQue: typeof p.porQue === "string" ? p.porQue.slice(0, 300) : "",
+    }));
+  return r.length ? r : undefined;
+}
+
+const tieneMembresia = (u: { plan?: string | null; email?: string | null }) =>
+  u.plan === "membresia" || esAdmin(u.email ?? "");
 
 /** Cuántas respuestas le ha dado Lola hoy (las anota costos.ts). */
 async function respuestasDeHoy(userId: string): Promise<number> {
@@ -95,14 +147,38 @@ async function guardarLoNuevo(userId: string, d: DatosPerfil) {
   return data;
 }
 
+export async function GET(req: Request) {
+  const usuario = await usuarioActual(req);
+  if (!usuario) return NextResponse.json({ mensajes: [], conMembresia: false });
+  const conMembresia = tieneMembresia(usuario);
+  if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia });
+  const m = await leerMemoria(usuario.id);
+  return NextResponse.json({ mensajes: m.conversacion, conMembresia });
+}
+
 export async function POST(req: Request) {
   const usuario = await usuarioActual(req);
   if (!usuario) return NextResponse.json({ error: "No pudimos identificarte." }, { status: 400 });
 
+  const conMembresia = tieneMembresia(usuario);
+  if (!conMembresia) {
+    return NextResponse.json(
+      { error: "Para activar a Lola necesitas la membresía.", destrabaCon: "membresia" },
+      { status: 402 }
+    );
+  }
+
   const body = await req.json().catch(() => null);
   const mensajes: Mensaje[] = (Array.isArray(body?.mensajes) ? body.mensajes : [])
     .filter((m: any) => (m?.rol === "lola" || m?.rol === "clienta") && typeof m?.texto === "string" && m.texto.trim())
-    .map((m: any) => ({ rol: m.rol, texto: m.texto.trim().slice(0, m.rol === "clienta" ? 500 : 1200) }));
+    .map((m: any): Mensaje => {
+      const prendas = m.rol === "lola" ? prendasLimpias(m.prendas) : undefined;
+      return {
+        rol: m.rol,
+        texto: m.texto.trim().slice(0, m.rol === "clienta" ? 500 : 1200),
+        ...(prendas ? { prendas } : {}),
+      };
+    });
   if (mensajes.length > MAX_MENSAJES) {
     return NextResponse.json(
       { error: "Esta conversación ya es muy larga. Empieza una nueva y seguimos." },
@@ -110,24 +186,24 @@ export async function POST(req: Request) {
     );
   }
 
-  const conMembresia = usuario.plan === "membresia" || esAdmin(usuario.email);
-  const tope = conMembresia ? MAX_RESPUESTAS_DIA : MAX_RESPUESTAS_DIA_GRATIS;
-  if (!esAdmin(usuario.email) && (await respuestasDeHoy(usuario.id)) >= tope) {
-    return NextResponse.json(
-      conMembresia
-        ? { error: "Por hoy ya conversamos bastante. Vuelve mañana y seguimos." }
-        : {
-            error: "Por hoy llegaste a las respuestas gratis de Lola. Con la membresía conversas con ella todo lo que quieras.",
-            destrabaCon: "membresia",
-          },
-      { status: 429 }
-    );
+  if (!esAdmin(usuario.email) && (await respuestasDeHoy(usuario.id)) >= MAX_RESPUESTAS_DIA) {
+    return NextResponse.json({ error: "Por hoy ya conversamos bastante. Vuelve mañana y seguimos." }, { status: 429 });
   }
   if (mensajes.length === 0) registrar("asesora_inicio", contextoDe(req, usuario.id), { conMembresia });
 
   try {
-    const r = await conversarConLola(mensajes, usuario.id);
+    // Lo que ya sabe de ella sigue aunque empiece conversación nueva; el
+    // hilo de prendas, no.
+    const memoria = await leerMemoria(usuario.id);
+    if (mensajes.length === 0) memoria.hilo = {};
+    const r = await conversarConLola(mensajes, usuario.id, memoria);
     const perfil = await guardarLoNuevo(usuario.id, r.datos).catch(() => null);
+    const prendas = prendasLimpias(r.prendas);
+    const conversacion: Mensaje[] = [
+      ...mensajes,
+      { rol: "lola" as const, texto: r.mensaje, ...(prendas ? { prendas } : {}) },
+    ].slice(-MAX_MENSAJES);
+    await guardarMemoria(usuario.id, conversacion, r.hilo, juntarNotas(memoria.notas, r.aprendi));
     return NextResponse.json({ mensaje: r.mensaje, opciones: r.opciones, prendas: r.prendas, perfil, conMembresia });
   } catch (e) {
     console.error("[api/asesora]", e);

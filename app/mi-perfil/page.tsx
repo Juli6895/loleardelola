@@ -702,7 +702,9 @@ export default function MiPerfilPage() {
       {/* Lo que se va armando con sus me gusta en las combinaciones. */}
       {/* Lola, la asesora: arranca con lo del formulario y todo lo que la
           app sabe de ella (diciembre de 2026). */}
-      <AsesoraChat onPerfil={cargarPerfil} />
+      <div id="lola" className="scroll-mt-24">
+        <AsesoraChat onPerfil={cargarPerfil} />
+      </div>
 
       <EstiloPropio />
 

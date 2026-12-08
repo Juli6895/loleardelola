@@ -138,7 +138,7 @@ export const TENDENCIAS: AnoDeTendencias[] = [
       "Blusas con transparencia, con blazer y pantalón largo",
       "Bordados, crochet y flores",
       "Sandalias de tacón",
-      "Mezclar estampados: flores con rayas o animal print",
+      "Mezclar estampados: lunares con rayas, flores con rayas o animal print (también en los zapatos)",
       "Prendas que se combinan por separado, en vez de conjuntos cerrados",
     ],
     esteticas: [

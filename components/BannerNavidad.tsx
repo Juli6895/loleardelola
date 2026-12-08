@@ -11,7 +11,8 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 // El banner de arriba (diciembre de 2026, pedido de Juliana): mensajes
 // que pasan de lado, uno tras otro, con una foto de la modelo de
 // LoleardLola que cambia con cada mensaje (public/banner). Cada uno lleva
-// a su sección. En temporada
+// a su sección. Lola, la asesora virtual, va primero y tiene además su
+// botón fijo, el principal del banner. En temporada
 // (de diciembre al 6 de enero) lleva una guirnalda muy sutil con bolitas
 // rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
@@ -27,7 +28,15 @@ const FOTOS = ["/banner/look-1.jpg", "/banner/look-2.jpg", "/banner/look-3.jpg",
 // corto: en celular, para que no ocupe más de dos líneas.
 type Mensaje = { id: string; texto: string; corto?: string; href?: string; accion?: "marcas"; soloSinCuenta?: boolean };
 
+export const HREF_LOLA = "/mi-perfil#lola";
+
 const MENSAJES: Mensaje[] = [
+  {
+    id: "lola",
+    texto: "Habla con Lola, tu asesora virtual: te conoce y te dice qué ponerte",
+    corto: "Habla con Lola, tu asesora virtual",
+    href: HREF_LOLA,
+  },
   { id: "registro", texto: "Regístrate y descubre más funcionalidades", href: "/entrar", soloSinCuenta: true },
   { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil#colorimetria" },
   { id: "corazon", texto: "Guarda con corazón tus prendas favoritas y consúltalas aquí", corto: "Guarda tus favoritas con corazón y míralas aquí", href: "/mis-outfits" },
@@ -68,6 +77,22 @@ function Estrella({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${className}`} fill="currentColor">
       <path d="M12 1.5c.5 5.3 2.7 7.6 8.5 10.5-5.8 2.9-8 5.2-8.5 10.5-.5-5.3-2.7-7.6-8.5-10.5C9.3 9.1 11.5 6.8 12 1.5z" />
     </svg>
+  );
+}
+
+/** El botón principal del banner: Lola, la asesora virtual. */
+function BotonLola({ className }: { className: string }) {
+  return (
+    <Link
+      href={HREF_LOLA}
+      onClick={() => anotar("banner_clic", { mensaje: "boton_lola" })}
+      className={`shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-rosa-500 font-medium text-white shadow-suave transition hover:bg-noche ${className}`}
+    >
+      <span aria-hidden className="hidden h-6 w-6 items-center justify-center rounded-full bg-white font-display text-sm text-rosa-600 sm:flex">
+        L
+      </span>
+      Habla con Lola
+    </Link>
   );
 }
 
@@ -183,7 +208,7 @@ export default function BannerNavidad() {
             </div>
           </div>
           {/* Puntitos: cuál va y para saltar a otro. */}
-          <div className="mt-1.5 flex gap-1.5">
+          <div className="mt-1.5 flex items-center gap-1.5">
             {mensajes.map((m, n) => (
               <button
                 key={m.id}
@@ -194,8 +219,10 @@ export default function BannerNavidad() {
                 className={`h-1.5 rounded-full transition-all ${n === actual ? "w-5 bg-rosa-500" : "w-1.5 bg-rosa-300/70 hover:bg-rosa-400"}`}
               />
             ))}
+            <BotonLola className="ml-auto px-3 py-1 text-xs sm:hidden" />
           </div>
         </div>
+        <BotonLola className="hidden px-5 py-3 text-sm sm:flex" />
       </div>
     </section>
   );

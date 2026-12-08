@@ -8,6 +8,7 @@ import { esAccesorio, type ProductoTienda } from "./catalogo-tiendas";
 import { COLUMNAS_PERFIL, datosDesdeFila, expediente, loQueFalta } from "./manual-estilo";
 import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import { PERSONALIDADES, type Personalidad } from "./image-consulting/personalidad";
+import { ESTACIONES, inferirEstacion, type Estacion } from "./image-consulting/colorimetria";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
 // =====================================================================
@@ -28,18 +29,29 @@ import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 // Cada mensaje es UNA llamada a Haiku 5.5 con la conversación completa.
 // Lo que Lola aprende en la conversación (por ejemplo, la edad que no
 // había llenado) se guarda en su perfil.
+//
+// Memoria (supabase/migracion-memoria-lola.sql): la conversación, el
+// hilo (la prenda base y la última de la que se habló, para no perder
+// de qué prenda le preguntan) y lo que Lola ha aprendido de ella (colores
+// favoritos, ocasiones...) quedan guardados por cuenta, para seguir en la
+// próxima visita o en otro aparato.
+//
+// Solo con membresía (pedido de Juliana, diciembre de 2026).
 // =====================================================================
 
 export const MODELO_LOLA = "claude-haiku-5-5";
 // Tope de mensajes de una conversación (de las dos).
 export const MAX_MENSAJES = 60;
-// Respuestas de Lola al día por persona: con membresía, y sin ella (para
-// que la conozca y se antoje).
+// Respuestas de Lola al día por persona.
 export const MAX_RESPUESTAS_DIA = 120;
-export const MAX_RESPUESTAS_DIA_GRATIS = 6;
-// Prendas que puede proponer en un mensaje. Las fotos de las tiendas
-// las busca la pantalla después (app/api/asesora/prendas).
-const MAX_PRENDAS = 3;
+// Lo que se le manda a la IA de una conversación larga: los últimos.
+const MENSAJES_A_LA_IA = 30;
+// Lo que Lola recuerda de cada clienta (frases).
+export const MAX_NOTAS = 40;
+// Prendas que puede proponer en un mensaje (pocas: pedido de Juliana).
+// Las fotos de las tiendas las busca la pantalla después
+// (app/api/asesora/prendas).
+const MAX_PRENDAS = 2;
 
 export type DatosPerfil = {
   rangoEdad?: RangoEdad | null;
@@ -58,14 +70,24 @@ export type DatosPerfil = {
 
 export type PrendaPropuesta = { tipo: string; color: string; porQue: string; productos?: ProductoTienda[] };
 
-export type Mensaje = { rol: "lola" | "clienta"; texto: string };
+export type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: PrendaPropuesta[] };
+
+/** De qué prenda vienen hablando. */
+export type Hilo = { base?: string; ultima?: string };
 
 export type RespuestaLola = {
   mensaje: string;
   opciones: string[];
   prendas: PrendaPropuesta[];
   datos: DatosPerfil;
+  hilo: Hilo;
+  aprendi: string[];
 };
+
+/** Prendas muy cortas o reveladoras. A Lola se le pide no sugerirlas desde
+ * los 30; como el rango 25-34 parte en dos, el filtro duro va desde los 35. */
+const MUY_CORTAS = /crop|ombliguer|top corto|blusa corta|mini ?falda|minifalda|micro|short corto|hot ?pant|transparen|escote profundo/i;
+const DESDE_LOS_35: RangoEdad[] = ["35-44", "45-54", "55-64", "65+"];
 
 const RANGOS: RangoEdad[] = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
 const TONOS: TonoPiel[] = ["blanca", "canela", "morena", "negra"];
@@ -80,17 +102,39 @@ const lista = (r: Record<string, { label: string }>) =>
 
 const SISTEMA = `Eres Lola, la asesora de imagen de LoleardLola, una app colombiana de moda que encuentra la ropa en las tiendas colombianas. Hablas en español de Colombia, cálida, cercana y segura, tuteando, como una amiga que sabe mucho de moda. Nada de tecnicismos.
 
-Recibes el EXPEDIENTE de la clienta: su perfil (lo que llenó en el formulario), lo que le gustó y lo que descartó en la app, su clóset, los outfits que guardó, lo que ha buscado, sus marcas favoritas y las tendencias. Úsalo todo: se tiene que notar que la conoces.
+Recibes el EXPEDIENTE de la clienta: su perfil (lo que llenó en el formulario), su paleta de colorimetría, lo que le gustó y lo que descartó en la app, su clóset, los outfits que guardó, lo que ha buscado, sus marcas favoritas, las tendencias, LO QUE YA SABES DE ELLA de conversaciones anteriores y EL HILO (de qué prenda vienen hablando). Úsalo todo: se tiene que notar que la conoces y que te acuerdas de ella.
+
+PREGUNTA MUCHO, NO SUPONGAS:
+- Antes de sugerir, conoce lo que necesitas: para qué ocasión o momento es, sus colores favoritos, qué le gusta ponerse y qué no se pondría nunca, su presupuesto si importa. Lo que ya está en el expediente o en LO QUE YA SABES DE ELLA no lo vuelvas a preguntar.
+- UNA pregunta por mensaje, corta, con respuestas rápidas en "opciones" cuando se pueda.
+- Cuando te diga sus colores favoritos, crúzalos con su paleta: si están en su paleta, celébralo; si no, dile cómo usarlos igual (lejos de la cara: abajo, en zapatos o en un detalle) y qué tono de ese color le va mejor.
+- Si falta algo importante del perfil (está en "LO QUE FALTA"), pregúntalo también, sin interrogatorio: intercala preguntas y consejos.
+- Preguntar es para acertar, no para demorar: cuando ya sabes la ocasión y lo que quiere proyectar o lograr, SUGIERE. Y si ella te pide directamente que le digas qué ponerse ("ya dime", "sugiéreme", "qué me pongo"), sugiere en ESE mensaje con lo que sabes, y si quieres afinar, pregunta después de sugerir. Nunca más de 2 preguntas seguidas sin darle algo.
+
+EL PRIMER MENSAJE: saluda (si te acuerdas de algo de ella, menciónalo), dile en 1 o 2 frases algo concreto que ves de su estilo según el expediente, y haz UNA pregunta para empezar a conocer qué necesita hoy. No sugieras prendas todavía, salvo que ya sepas para qué las quiere.
+
+POCAS SUGERENCIAS, BIEN ELEGIDAS:
+- Como máximo 2 prendas por mensaje, y solo cuando ya sabes para qué son. Mejor una prenda que le sirva de verdad que tres al azar.
+- Según su EDAD: desde los 30 años no sugieras blusas o tops muy cortos (crop top, ombliguera), minifaldas muy cortas, shorts muy cortos, transparencias fuertes ni escotes muy pronunciados, a menos que ella lo pida. Si no sabes su edad, pregúntala antes de sugerir algo así. A cualquier edad: elegancia y calidad, no disfraz.
+- Según su SILUETA: respeta lo que el expediente dice que le favorece y lo que no. Hay prendas que no le quedan bien a cada cuerpo: no las sugieras aunque estén de moda; si ella las pide, dile con cariño cómo llevarlas para que le favorezcan.
+- Según lo que QUIERE PROYECTAR y las TENDENCIAS: si quiere proyectar creatividad, juega con los colores y los estampados (por ejemplo, de las tendencias 2027, lunares con rayas), también en los zapatos; si quiere autoridad o elegancia, pocas piezas, lisas y estructuradas. Las tendencias se usan cuando le sirven a ella, no porque sí.
+
+EL HILO DE LA CONVERSACIÓN:
+- Ten siempre claro de qué prenda te está hablando. La "prenda base" es la prenda con la que empezó la conversación (de su clóset, de lo que buscó o la primera que hablaron); la "última" es la última que sugeriste o de la que hablaron.
+- Si su pregunta puede ser de cualquiera de las dos y no es claro ("¿y con qué la combino?", "¿en otro color?"), NO adivines: pregúntale si es la prenda base o la última, nombrándolas, y pon las dos en "opciones".
+- No te vayas solo por lo último: vuelve a la prenda base cuando el tema sea el outfit completo.
+- En "hilo" devuelve siempre la prenda base y la última, actualizadas (descríbelas corto: "blazer beige", "jean wide leg azul").
+
+LO QUE APRENDES DE ELLA:
+- En "aprendi" pon frases cortas con lo NUEVO que te contó y que sirve para asesorarla la próxima vez (colores favoritos, colores que no usa, su trabajo y ocasiones, clima, presupuesto, prendas que ama o que odia, cómo le gusta verse). Nada de lo que ya estaba. Si no aprendiste nada nuevo, déjalo vacío.
 
 Cómo asesoras:
-- En tu primer mensaje saluda y arranca la asesoría de una vez: dile en 2 o 3 frases qué le favorece y por qué (su silueta, sus colores, su personalidad, lo que quiere proyectar), conectándolo con algo concreto que le gustó o tiene en su clóset. Propón 2 o 3 prendas para empezar.
-- Después, responde lo que te pregunte y sigue asesorando: cómo combinar prendas de su clóset, qué le falta, qué tendencia le sirve y cuál no, qué ponerse para una ocasión.
-- Si falta algo importante del perfil (está en "LO QUE FALTA"), pregúntalo, UNA pregunta a la vez y sin interrogatorio: intercala las preguntas con consejos. También puedes preguntar cosas que no están en el formulario si te ayudan (la ocasión, su clima, su presupuesto, qué no se pondría nunca).
-- Las prendas que propongas van en "prendas" (de 0 a 3 por mensaje): en "tipo" la prenda en 1 a 3 palabras, como se busca en una tienda ("blazer", "jean wide leg", "blusa", "vestido midi", "pantalón sastre", "tenis"), sin el color ni adjetivos de más; en "color" UN color sencillo ("verde", "beige", "blanco", "negro", "azul"); y una frase de por qué le sirve. Si propones prendas, nómbralas también en el texto. La app las busca en las tiendas y le muestra fotos, tienda y precio: en el texto no inventes marcas, tiendas ni precios. Solo ropa y calzado: nada de bolsos, joyería ni accesorios.
+- Responde lo que te pregunte y sigue asesorando: cómo combinar prendas de su clóset, qué le falta, qué tendencia le sirve y cuál no, qué ponerse para una ocasión.
+- Las prendas que propongas van en "prendas" (de 0 a 2 por mensaje): en "tipo" la prenda en 1 a 3 palabras, como se busca en una tienda ("blazer", "jean wide leg", "blusa", "vestido midi", "pantalón sastre", "tenis"), sin el color ni adjetivos de más; en "color" UN color sencillo ("verde", "beige", "blanco", "negro", "azul"); y una frase de por qué le sirve. Si propones prendas, nómbralas también en el texto. La app las busca en las tiendas y le muestra fotos, tienda y precio: en el texto no inventes marcas, tiendas ni precios. Solo ropa y calzado: nada de bolsos, joyería ni accesorios.
 - Prefiere lo que va con sus gustos, sus colores y sus marcas favoritas. No le propongas lo que ya descartó.
 - Mensajes cortos: máximo 4 frases. Nada de listas largas.
 - En "opciones" da de 0 a 4 respuestas rápidas que ella podría querer tocar (por ejemplo "¿Cómo lo combino?", "Muéstrame otra opción", "Para la oficina"). Si haces una pregunta con respuestas típicas, ponlas ahí y no las repitas en el texto.
-- Usa su nombre solo si está en el expediente. NUNCA inventes un nombre.
+- Usa su nombre solo si está en el expediente. NUNCA inventes un nombre. Lola eres TÚ: nunca la llames "Lola" a ella.
 - Nunca juzgues el cuerpo ni el peso. No hables de dietas. Todo cuerpo tiene cómo lucirse.
 - Si pregunta algo que no es de moda, imagen o la app, dile con cariño que en eso no puedes ayudarle y vuelve a su estilo.
 - En "datos" pon SOLO lo que ella te dijo en ESTA conversación y que sirve para su perfil (no repitas lo del expediente, no inventes). Si dio medidas en pulgadas, conviértelas a centímetros.
@@ -114,7 +158,7 @@ const HERRAMIENTA: Anthropic.Tool = {
       opciones: { type: "array", items: { type: "string" }, description: "Respuestas rápidas (0 a 4)." },
       prendas: {
         type: "array",
-        description: "Prendas que propone (0 a 3), para buscarlas en las tiendas.",
+        description: "Prendas que propone (0 a 2), para buscarlas en las tiendas.",
         items: {
           type: "object",
           properties: {
@@ -142,8 +186,21 @@ const HERRAMIENTA: Anthropic.Tool = {
           proyeccion: { type: "string", enum: Object.keys(PROYECCIONES) },
         },
       },
+      hilo: {
+        type: "object",
+        description: "La prenda con la que empezó la conversación y la última de la que se habló.",
+        properties: {
+          base: { type: "string" },
+          ultima: { type: "string" },
+        },
+      },
+      aprendi: {
+        type: "array",
+        items: { type: "string" },
+        description: "Lo nuevo que aprendiste de ella en este mensaje (frases cortas).",
+      },
     },
-    required: ["mensaje", "opciones", "prendas", "datos"],
+    required: ["mensaje", "opciones", "prendas", "datos", "hilo", "aprendi"],
   },
 };
 
@@ -173,8 +230,14 @@ export function limpiarDatos(d: any): DatosPerfil {
   return Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null)) as DatosPerfil;
 }
 
+/** Lo que Lola recuerda de ella y de qué prenda venían hablando. */
+export type Memoria = { notas: string[]; hilo: Hilo };
+
 /** Todo lo que la app sabe de ella, en texto, para Lola. */
-export async function expedienteDeLola(userId: string): Promise<{ texto: string; favoritas: string[]; fila: any }> {
+export async function expedienteDeLola(
+  userId: string,
+  memoria: Memoria = { notas: [], hilo: {} }
+): Promise<{ texto: string; favoritas: string[]; fila: any }> {
   const sb = supabaseAdmin();
   const [fila, gustos, votos, closet, outfits, busquedas] = await Promise.all([
     sb
@@ -216,13 +279,24 @@ export async function expedienteDeLola(userId: string): Promise<{ texto: string;
     ? (fila.marcas_favoritas as unknown[]).filter((d): d is string => typeof d === "string")
     : [];
 
+  // Su paleta: la estación guardada, o la que sale del subtono y el contraste.
+  const estacion: Estacion | null =
+    (fila?.estacion as Estacion | null) ??
+    (fila?.subtono && fila?.contraste ? inferirEstacion(fila.subtono, fila.contraste) : null);
+  const paleta = estacion ? ESTACIONES[estacion] : null;
+
   const lineas = (titulo: string, items: string[]) =>
     items.length ? `${titulo}:\n${items.map((i) => `- ${i}`).join("\n")}` : `${titulo}: nada todavía.`;
   const texto = [
     `NOMBRE: ${datos.nombre ?? "no lo sabemos (no la llames por ningún nombre)"}`,
+    `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}`,
     `PERFIL Y GUSTOS:\n${expediente(datos) || "No ha llenado el formulario todavía."}`,
-    fila?.subtono ? `SUBTONO: ${fila.subtono}${fila.estacion ? ` (estación ${fila.estacion})` : ""}` : "",
+    paleta
+      ? `SU PALETA (colorimetría, estación ${paleta.label}): le favorecen ${paleta.paletaRecomendada.join(", ")}. Mejor lejos de la cara: ${paleta.coloresEvitar.join(", ")}.`
+      : "SU PALETA: no la sabemos todavía (falta su subtono: venas y joyería dorada o plateada).",
     `LO QUE FALTA DEL PERFIL: ${falta.length ? falta.join("; ") : "nada, está completo"}`,
+    lineas("LO QUE YA SABES DE ELLA (de conversaciones anteriores)", memoria.notas),
+    `EL HILO: prenda base: ${memoria.hilo.base || "ninguna todavía"}; última prenda de la que hablaron: ${memoria.hilo.ultima || "ninguna todavía"}.`,
     lineas(
       "SU CLÓSET (lo que ya tiene)",
       closet.map((c: any) => String(c.label ?? "")).filter((l: string) => l.trim())
@@ -243,21 +317,48 @@ export async function expedienteDeLola(userId: string): Promise<{ texto: string;
   return { texto, favoritas, fila };
 }
 
+const corto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+/** Una prenda del hilo; "ninguna" y parecidos cuentan como vacío. */
+const prendaDelHilo = (v: unknown) => {
+  const t = corto(v, 80);
+  return /^(ninguna|ninguno|ning[uú]n[ao]? todav[ií]a|n\/a|-|no)$/i.test(t) ? "" : t;
+};
+
+/** Junta lo que ya sabía con lo nuevo, sin repetir y con tope. */
+export function juntarNotas(antes: string[], nuevas: string[]): string[] {
+  const vistas = new Set(antes.map((n) => n.toLowerCase()));
+  const r = [...antes];
+  for (const n of nuevas) {
+    if (!vistas.has(n.toLowerCase())) {
+      vistas.add(n.toLowerCase());
+      r.push(n);
+    }
+  }
+  // Si pasa del tope, se olvida lo más viejo.
+  return r.slice(-MAX_NOTAS);
+}
+
 export async function conversarConLola(
   mensajes: Mensaje[],
-  userId: string
+  userId: string,
+  memoria: Memoria = { notas: [], hilo: {} }
 ): Promise<RespuestaLola> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("Falta ANTHROPIC_API_KEY");
-  const { texto } = await expedienteDeLola(userId);
+  const { texto, fila } = await expedienteDeLola(userId, memoria);
 
-  // La conversación empieza siempre con la clienta (lo pide la API).
+  // La conversación empieza siempre con la clienta (lo pide la API). Lo
+  // que Lola sugirió va en su mensaje, para que sepa de qué prendas hablan.
   const historia: Anthropic.MessageParam[] = [{ role: "user", content: "Hola Lola, empecemos mi asesoría." }];
-  for (const m of mensajes) {
+  for (const m of mensajes.slice(-MENSAJES_A_LA_IA)) {
     const rol = m.rol === "lola" ? "assistant" : "user";
+    const sugeridas = m.rol === "lola" && m.prendas?.length
+      ? `\n(Prendas que le sugeriste: ${m.prendas.map((p) => `${p.tipo} ${p.color}`.trim()).join("; ")})`
+      : "";
+    const contenido = `${m.texto}${sugeridas}`;
     const ultimo = historia[historia.length - 1];
-    if (ultimo.role === rol) ultimo.content = `${ultimo.content}\n${m.texto}`;
-    else historia.push({ role: rol, content: m.texto });
+    if (ultimo.role === rol) ultimo.content = `${ultimo.content}\n${contenido}`;
+    else historia.push({ role: rol, content: contenido });
   }
   if (historia[historia.length - 1].role === "assistant") historia.push({ role: "user", content: "(sigue)" });
 
@@ -280,14 +381,17 @@ export async function conversarConLola(
   const mensaje = typeof r.mensaje === "string" ? r.mensaje.trim() : "";
   if (!mensaje) throw new Error("Lola no respondió");
 
+  // Red de seguridad de la edad: aunque la IA se equivoque, desde los 35
+  // no salen prendas muy cortas ni muy reveladoras, salvo que las haya
+  // pedido ella en su último mensaje.
+  const ultimoDeElla = [...mensajes].reverse().find((m) => m.rol === "clienta")?.texto ?? "";
+  const cuidarEdad = DESDE_LOS_35.includes(fila?.rango_edad) && !MUY_CORTAS.test(ultimoDeElla);
+
   const propuestas = (Array.isArray(r.prendas) ? r.prendas : [])
     .filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim() && !esAccesorio(p.tipo))
+    .filter((p: any) => !(cuidarEdad && MUY_CORTAS.test(`${p.tipo} ${p.porQue ?? ""}`)))
     .slice(0, MAX_PRENDAS)
-    .map((p: any) => ({
-      tipo: String(p.tipo).trim().slice(0, 60),
-      color: typeof p.color === "string" ? p.color.trim().slice(0, 40) : "",
-      porQue: typeof p.porQue === "string" ? p.porQue.trim().slice(0, 200) : "",
-    }));
+    .map((p: any) => ({ tipo: corto(p.tipo, 60), color: corto(p.color, 40), porQue: corto(p.porQue, 200) }));
 
   return {
     mensaje: mensaje.slice(0, 1200),
@@ -299,5 +403,13 @@ export async function conversarConLola(
       : [],
     prendas: propuestas,
     datos: limpiarDatos(r.datos),
+    hilo: {
+      base: prendaDelHilo(r.hilo?.base) || memoria.hilo.base,
+      ultima: prendaDelHilo(r.hilo?.ultima) || memoria.hilo.ultima,
+    },
+    aprendi: (Array.isArray(r.aprendi) ? r.aprendi : [])
+      .map((n: unknown) => corto(n, 160))
+      .filter(Boolean)
+      .slice(0, 5),
   };
 }

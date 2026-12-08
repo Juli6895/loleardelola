@@ -149,6 +149,10 @@ export const EVENTOS = [
   // "Ya está solucionado": el aviso a quien le falló algo (app/api/admin/errores)
   // y cuándo lo vio en la app (components/AvisoSolucionado).
   "error_solucionado",
+  // La asesora que conversa (lib/asesora.ts): empieza, termina y lo que contó.
+  "asesora_inicio",
+  "asesora_terminada",
+  "asesora_error",
   "error_solucionado_visto",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",

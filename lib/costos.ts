@@ -37,7 +37,8 @@ export type ServicioIA =
   | "combinacion"
   | "manual"
   | "personalidad_foto"
-  | "personalidad_referencia";
+  | "personalidad_referencia"
+  | "asesora";
 
 export const NOMBRE_SERVICIO: Record<ServicioIA, string> = {
   busqueda: "Búsqueda por foto (Claude)",
@@ -47,6 +48,7 @@ export const NOMBRE_SERVICIO: Record<ServicioIA, string> = {
   manual: "Manual de estilo",
   personalidad_foto: "Personalidad de estilo por foto",
   personalidad_referencia: "Personalidad de estilo por referencia",
+  asesora: "Asesora que conversa (cada mensaje)",
 };
 
 // Lo que costó UNA consulta, en pesos, medido en octubre de 2026 (ver

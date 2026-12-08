@@ -30,6 +30,8 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "perdiendo_clic", cuando: "Toca \"Crear mi cuenta gratis\" en esa tarjeta (props.aviso)" },
       { evento: "colorimetria_gratis", cuando: "Responde las tres preguntas de la colorimetría gratis (props.subtono)" },
       { evento: "outfits_compartidos", cuando: "Le comparte sus outfits guardados a otra cuenta" },
+      { evento: "asesora_inicio", cuando: "Empieza a conversar con la asesora en Mi perfil" },
+      { evento: "asesora_terminada", cuando: "Termina la conversación con la asesora y queda su perfil guardado (props.mensajes)" },
       { evento: "error_solucionado_visto", cuando: "Ve en la app el aviso de que lo que le falló ya está solucionado (props.clave)" },
       { evento: "compartidos_visto", cuando: "Abre Outfits compartidos conmigo" },
       { evento: "outfit_reaccion", cuando: "Da me gusta o no me gusta a un outfit que le compartieron (props.reaccion)" },

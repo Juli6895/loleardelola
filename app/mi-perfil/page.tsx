@@ -9,6 +9,7 @@ import GenerarManual from "@/components/GenerarManual";
 import { fetchConDispositivo } from "@/lib/device-id";
 import ColorimetriaGratis from "@/components/ColorimetriaGratis";
 import EstiloPropio from "@/components/EstiloPropio";
+import AsesoraChat from "@/components/AsesoraChat";
 import { SILUETAS } from "@/lib/image-consulting/morfologia";
 import { PERSONALIDADES } from "@/lib/image-consulting/personalidad";
 import {
@@ -67,24 +68,27 @@ export default function MiPerfilPage() {
     string | null
   >(null);
 
+  // Llena el formulario con un perfil (el guardado, o el que dejó la asesora).
+  function cargarPerfil(p: PerfilSilueta) {
+    setPerfil(p);
+    if (p.bust_cm != null) setBust(String(p.bust_cm));
+    if (p.waist_cm != null) setWaist(String(p.waist_cm));
+    if (p.hip_cm != null) setHip(String(p.hip_cm));
+    if (p.height_cm != null) setHeight(String(p.height_cm));
+    if (p.peso_kg != null) setPeso(String(p.peso_kg));
+    if (p.color_cabello) setColorCabello(p.color_cabello);
+    if (p.largo_cabello) setLargoCabello(p.largo_cabello);
+    if (p.tono_piel) setTonoPiel(p.tono_piel);
+    if (p.proyeccion) setProyeccion(p.proyeccion);
+    if (p.rango_edad) setRangoEdad(p.rango_edad);
+  }
+
   useEffect(() => {
     fetchConDispositivo("/api/perfil")
       .then((r) => r.json())
       .then((j) => {
         const p: PerfilSilueta | undefined = j.perfil;
-        if (p) {
-          setPerfil(p);
-          if (p.bust_cm != null) setBust(String(p.bust_cm));
-          if (p.waist_cm != null) setWaist(String(p.waist_cm));
-          if (p.hip_cm != null) setHip(String(p.hip_cm));
-          if (p.height_cm != null) setHeight(String(p.height_cm));
-          if (p.peso_kg != null) setPeso(String(p.peso_kg));
-          if (p.color_cabello) setColorCabello(p.color_cabello);
-          if (p.largo_cabello) setLargoCabello(p.largo_cabello);
-          if (p.tono_piel) setTonoPiel(p.tono_piel);
-          if (p.proyeccion) setProyeccion(p.proyeccion);
-          if (p.rango_edad) setRangoEdad(p.rango_edad);
-        }
+        if (p) cargarPerfil(p);
       })
       .finally(() => setLoadingInicial(false));
   }, []);
@@ -217,6 +221,9 @@ export default function MiPerfilPage() {
         cabelloGuardado={perfil?.color_cabello}
         subtonoGuardado={perfil?.subtono}
       />
+
+      {/* Lo mismo que el formulario, pero conversando (diciembre de 2026). */}
+      <AsesoraChat onPerfil={cargarPerfil} />
 
       <form
         onSubmit={guardarPerfil}
@@ -700,7 +707,9 @@ export default function MiPerfilPage() {
 
       {/* Se vuelve a montar cuando se guarda el perfil: lo que falta
           para el manual cambia con lo que llenó. */}
-      <GenerarManual key={JSON.stringify(perfil)} />
+      <div id="manual" className="scroll-mt-24">
+        <GenerarManual key={JSON.stringify(perfil)} />
+      </div>
     </div>
   );
 }

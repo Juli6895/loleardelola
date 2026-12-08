@@ -59,6 +59,8 @@ export type DatosManual = {
   // Lo que le ha gustado en la app (lib/gustos.ts). No entra en la
   // huella: un corazón nuevo no deja el manual "desactualizado".
   gustos?: string[];
+  // Lo que descartó con "no me gusta" en las combinaciones (lib/gustos.ts).
+  rechazos?: string[];
 };
 
 const RANGOS_EDAD_LABEL: Record<RangoEdad, string> = {
@@ -185,6 +187,16 @@ export function expediente(d: DatosManual): string {
         "## LO QUE LE HA GUSTADO EN LA APP",
         "Prendas a las que les dio corazón o que tocó para ir a la tienda, las más recientes primero. Son una pista de su gusto: fíjate en lo que se repite (colores, cortes, telas, tipo de prenda) y úsalo para escoger ENTRE las opciones que ya le favorecen por su perfil. Su perfil manda. No las nombres, no las copies y no menciones marcas.",
         ...d.gustos.map((g) => `- ${g}`),
+      ].join("\n")
+    );
+  }
+
+  if (d.rechazos && d.rechazos.length > 0) {
+    partes.push(
+      [
+        "## LO QUE DESCARTÓ",
+        "Prendas que le sugerimos y le dio \"no me gusta\". Fíjate en lo que se repite (color, corte, tela, tipo de prenda) y evítalo. No las nombres.",
+        ...d.rechazos.map((r) => `- ${r}`),
       ].join("\n")
     );
   }

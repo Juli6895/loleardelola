@@ -6,10 +6,7 @@ import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
 import type { ClosetCategory, ClosetItem } from "@/types";
 import type { OutfitDelCloset } from "@/lib/combinaciones";
-import { anotarClicComercio } from "@/lib/use-evento";
-import BotonAvisame from "@/components/BotonAvisame";
-
-const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
+import OpcionesCombinacion from "@/components/OpcionesCombinacion";
 
 const CATEGORY_LABELS: Record<ClosetCategory, string> = {
   top: "Tops",
@@ -276,6 +273,9 @@ function ModalCombinaciones({
         <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-noche/50">
           Lo que le suma
         </p>
+        <p className="mt-1 text-xs text-noche/55">
+          Dale <strong className="font-semibold text-noche">me gusta</strong> o <strong className="font-semibold text-noche">no me gusta</strong>: la que no te gusta la cambiamos por otra, y con cada voto aprendemos tu estilo para sugerirte mejor.
+        </p>
         <div className="mt-2 space-y-6">
           {outfit.prendas.map((c, i) => (
             <div key={i}>
@@ -283,42 +283,7 @@ function ModalCombinaciones({
                 {[c.tipo, c.color, ...c.rasgos].filter(Boolean).join(" · ")}
               </p>
               {c.porque && <p className="mt-0.5 text-xs text-noche/50">{c.porque}</p>}
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {c.fotos.map((f) => (
-                  <a
-                    key={f.url}
-                    href={f.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => anotarClicComercio({ tienda: f.tienda, dominio: f.dominio, origen: "closet", prenda: f.titulo })}
-                    className="relative flex flex-col overflow-hidden rounded-xl border border-rosa-100 transition hover:shadow-suave"
-                  >
-                    <BotonAvisame prenda={{ url: f.url, titulo: f.titulo, imagen: f.imagen, precioCop: f.precioCop }} />
-                    {f.imagen ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={f.imagen}
-                        alt={f.titulo}
-                        className="aspect-[3/4] w-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="aspect-[3/4] w-full bg-rosa-50" />
-                    )}
-                    <div className="p-1.5">
-                      <p className="line-clamp-2 text-[10px] leading-tight text-noche/80">
-                        {f.titulo}
-                      </p>
-                      {f.precioCop && (
-                        <p className="mt-0.5 text-[11px] font-semibold text-noche">
-                          {pesos(f.precioCop)}
-                        </p>
-                      )}
-                      <p className="mt-0.5 text-[9px] text-noche/40">{f.tienda}</p>
-                    </div>
-                  </a>
-                ))}
-              </div>
+              <OpcionesCombinacion combo={c} />
             </div>
           ))}
         </div>

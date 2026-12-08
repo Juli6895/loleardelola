@@ -29,6 +29,7 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "perdiendo_visto", cuando: "Sin cuenta, le sale la tarjeta de lo que se pierde (props.aviso)" },
       { evento: "perdiendo_clic", cuando: "Toca \"Crear mi cuenta gratis\" en esa tarjeta (props.aviso)" },
       { evento: "colorimetria_gratis", cuando: "Responde las tres preguntas de la colorimetría gratis (props.subtono)" },
+      { evento: "prenda_voto", cuando: "Da me gusta o no me gusta a una prenda de una combinación del clóset (props.voto, props.tipo, props.color)" },
       { evento: "colorimetria_a_membresia", cuando: "Toca \"Ve a Membresía\" debajo de su colorimetría" },
       { evento: "consejo_visto", cuando: "Le sale un consejo abajo mientras mira (props.consejo)" },
       { evento: "consejo_clic", cuando: "Toca el enlace de un consejo (props.consejo)" },

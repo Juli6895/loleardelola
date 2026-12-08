@@ -140,6 +140,8 @@ export const EVENTOS = [
   // La colorimetría gratis de Mi perfil (components/ColorimetriaGratis).
   "colorimetria_gratis",
   "colorimetria_a_membresia",
+  // Me gusta / no me gusta de una prenda en las combinaciones (lib/estilo-propio.ts).
+  "prenda_voto",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",
   "consejo_clic",

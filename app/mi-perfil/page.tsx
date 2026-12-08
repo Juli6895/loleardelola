@@ -8,6 +8,7 @@ import EncabezadoSeccion from "@/components/EncabezadoSeccion";
 import GenerarManual from "@/components/GenerarManual";
 import { fetchConDispositivo } from "@/lib/device-id";
 import ColorimetriaGratis from "@/components/ColorimetriaGratis";
+import EstiloPropio from "@/components/EstiloPropio";
 import { SILUETAS } from "@/lib/image-consulting/morfologia";
 import { PERSONALIDADES } from "@/lib/image-consulting/personalidad";
 import {
@@ -693,6 +694,9 @@ export default function MiPerfilPage() {
           </div>
         )}
       </div>
+
+      {/* Lo que se va armando con sus me gusta en las combinaciones. */}
+      <EstiloPropio />
 
       {/* Se vuelve a montar cuando se guarda el perfil: lo que falta
           para el manual cambia con lo que llenó. */}

@@ -5,6 +5,7 @@ import { puedeVerCombinaciones } from "@/lib/limites";
 import { outfitConFotos } from "@/lib/combinaciones";
 import { COLUMNAS_PERFIL, datosDesdeFila } from "@/lib/manual-estilo";
 import { gustosDe } from "@/lib/gustos";
+import { votosDe } from "@/lib/estilo-propio";
 import { contextoDe, registrar } from "@/lib/eventos";
 import type { ClosetCategory } from "@/types";
 
@@ -52,7 +53,14 @@ export async function POST(req: Request) {
     .select(COLUMNAS_PERFIL)
     .eq("id", usuario.id)
     .maybeSingle();
-  const perfil = { ...datosDesdeFila(fila ?? {}), gustos: await gustosDe(usuario.id) };
+  // Sus me gusta y no me gusta de combinaciones anteriores (lib/estilo-propio.ts).
+  const votos = await votosDe(usuario.id);
+  const noLeGustaron = votos.filter((v) => v.voto === "no");
+  const perfil = {
+    ...datosDesdeFila(fila ?? {}),
+    gustos: await gustosDe(usuario.id),
+    rechazos: noLeGustaron.slice(0, 15).map((v) => v.titulo).filter(Boolean),
+  };
   // Aparte: si la migración de marcas no se ha corrido, la columna no
   // existe y no debe tumbar la consulta del perfil.
   const { data: filaMarcas } = await sb
@@ -74,7 +82,8 @@ export async function POST(req: Request) {
         foto: item.image_url ?? null,
       },
       perfil,
-      marcasFavoritas
+      marcasFavoritas,
+      new Set(noLeGustaron.map((v) => v.url))
     );
     registrar("combinacion_buscada", contextoDe(req, usuario.id), {
       categoria: item.category,

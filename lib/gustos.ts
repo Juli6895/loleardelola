@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "./supabase";
+import { votosDe } from "./estilo-propio";
 
 // =====================================================================
 // Lo que le ha gustado en la app (diciembre de 2026, pedido de Juliana)
@@ -33,7 +34,10 @@ export async function gustosDe(userId: string): Promise<string[]> {
       .limit(60),
   ]);
 
+  // Lo que le gustó en las combinaciones va primero: es lo más claro.
+  const votos = await votosDe(userId);
   const nombres = [
+    ...votos.filter((v) => v.voto === "si" && v.titulo).map((v) => `${v.titulo} (le gustó)`),
     ...(meGusta.data ?? []).map((s: any) => `${s.titulo} (le dio corazón)`),
     ...(clics.data ?? []).map((e: any) => e?.props?.prenda).filter((p: unknown): p is string => typeof p === "string" && p.trim().length > 2),
   ];
@@ -41,7 +45,7 @@ export async function gustosDe(userId: string): Promise<string[]> {
   const lista: string[] = [];
   for (const n of nombres) {
     const limpio = n.replace(/\s+/g, " ").trim().slice(0, 120);
-    const clave = limpio.toLowerCase().replace(/ \(le dio corazón\)$/, "");
+    const clave = limpio.toLowerCase().replace(/ \((le dio corazón|le gustó)\)$/, "");
     if (vistos.has(clave)) continue;
     vistos.add(clave);
     lista.push(limpio);

@@ -235,7 +235,9 @@ async function armarOutfit(
 export async function outfitConFotos(
   p: PrendaDelCloset,
   perfil: DatosManual,
-  marcasFavoritas: string[] = []
+  marcasFavoritas: string[] = [],
+  // Las que le dio "no me gusta": no se le vuelven a mostrar.
+  descartadas: Set<string> = new Set()
 ): Promise<OutfitDelCloset> {
   const outfit = await conModeloBarato(
     "combinacion",
@@ -246,12 +248,14 @@ export async function outfitConFotos(
   const conFotos = await Promise.all(
     outfit.prendas.map(async (c) => {
       try {
+        // 10 opciones: se ven 3 y las demás quedan de repuesto para
+        // cuando le da "no me gusta" a una.
         const fotos = await buscarConFavoritasPrimero(
           { tipo: c.tipo, color: c.color || null, rasgos: c.rasgos },
-          4,
+          10 + descartadas.size,
           marcasFavoritas
         );
-        return { ...c, fotos };
+        return { ...c, fotos: fotos.filter((f) => !descartadas.has(f.url.split("?")[0])).slice(0, 10) };
       } catch (e) {
         console.warn("[combinaciones] no se pudo buscar en catálogo:", c.tipo, e);
         return { ...c, fotos: [] };

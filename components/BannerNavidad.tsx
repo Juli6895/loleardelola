@@ -9,7 +9,9 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 
 // =====================================================================
 // El banner de arriba (diciembre de 2026, pedido de Juliana): mensajes
-// que pasan de lado, uno tras otro. Cada uno lleva a su sección. En temporada
+// que pasan de lado, uno tras otro, con una foto de la modelo de
+// LoleardLola que cambia con cada mensaje (public/banner). Cada uno lleva
+// a su sección. En temporada
 // (de diciembre al 6 de enero) lleva una guirnalda muy sutil con bolitas
 // rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
@@ -17,6 +19,9 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 // "Mis marcas favoritas" no es una página: la barra abre su lista
 // (components/Navbar.tsx escucha este evento).
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
+
+// Las fotos de la modelo; con cada mensaje pasa a la siguiente.
+const FOTOS = ["/banner/modelo-1.jpg", "/banner/modelo-2.jpg", "/banner/modelo-3.jpg", "/banner/modelo-4.jpg"];
 
 // corto: en celular, para que no ocupe más de dos líneas.
 type Mensaje = { id: string; texto: string; corto?: string; href?: string; accion?: "marcas"; soloSinCuenta?: boolean };
@@ -122,6 +127,18 @@ export default function BannerNavidad() {
         </>
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-2.5 pt-4 sm:gap-5 sm:px-6 lg:px-8">
+        <div aria-hidden className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full bg-rosa-100 shadow-suave ring-2 ring-white sm:h-24 sm:w-24">
+          {FOTOS.map((foto, n) => (
+            <img
+              key={foto}
+              src={foto}
+              alt=""
+              width={96}
+              height={96}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${n === actual % FOTOS.length ? "opacity-100" : "opacity-0"}`}
+            />
+          ))}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="overflow-hidden">
             <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>

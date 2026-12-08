@@ -20,8 +20,9 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 // (components/Navbar.tsx escucha este evento).
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
 
-// Las fotos de la modelo; con cada mensaje pasa a la siguiente.
-const FOTOS = ["/banner/modelo-1.jpg", "/banner/modelo-2.jpg", "/banner/modelo-3.jpg", "/banner/modelo-4.jpg"];
+// Las fotos de la modelo, de cuerpo entero para que se vea la ropa; con
+// cada mensaje pasa a la siguiente.
+const FOTOS = ["/banner/look-1.jpg", "/banner/look-2.jpg", "/banner/look-3.jpg", "/banner/look-4.jpg"];
 
 // corto: en celular, para que no ocupe más de dos líneas.
 type Mensaje = { id: string; texto: string; corto?: string; href?: string; accion?: "marcas"; soloSinCuenta?: boolean };
@@ -126,18 +127,22 @@ export default function BannerNavidad() {
           <Estrella className="pointer-events-none absolute right-24 top-6 hidden h-2 w-2 text-[#6b8cc4]/50 sm:block" />
         </>
       )}
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-2.5 pt-4 sm:gap-5 sm:px-6 lg:px-8">
-        <div aria-hidden className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full bg-rosa-100 shadow-suave ring-2 ring-white sm:h-24 sm:w-24">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:gap-6 sm:px-6 lg:px-8">
+        <div aria-hidden className="relative h-[136px] w-[102px] shrink-0 sm:h-[176px] sm:w-[132px]">
+          {/* Una tarjeta rosada detrás, un poco girada, como fotos apiladas. */}
+          <div className="absolute inset-0 rotate-[5deg] rounded-2xl bg-rosa-200/70" />
+          <div className="absolute inset-0 overflow-hidden rounded-2xl bg-rosa-100 shadow-suave ring-2 ring-white">
           {FOTOS.map((foto, n) => (
             <img
               key={foto}
               src={foto}
               alt=""
-              width={96}
-              height={96}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${n === actual % FOTOS.length ? "opacity-100" : "opacity-0"}`}
+              width={132}
+              height={176}
+              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 motion-reduce:transition-none ${n === actual % FOTOS.length ? "opacity-100" : "opacity-0"}`}
             />
           ))}
+          </div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="overflow-hidden">

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ABRIR_MARCAS } from "@/components/BannerNavidad";
 import { comoSeLlama, useUsuario } from "@/lib/use-usuario";
 import { esAdmin } from "@/lib/admin-correos";
 import { useMarcasFavoritas } from "@/lib/marcas-favoritas";
@@ -45,6 +46,16 @@ export default function Navbar() {
   const [marcasAbiertas, setMarcasAbiertas] = useState(false);
   const misMarcas = useMarcasFavoritas();
   const etiquetaMarcas = misMarcas.length > 0 ? `Mis marcas favoritas (${misMarcas.length})` : "Mis marcas favoritas";
+  // La franja de arriba ("Selecciona tus marcas favoritas") abre la lista:
+  // en computador el panel, en celular el menú con la lista desplegada.
+  useEffect(() => {
+    const abrir = () => {
+      setMarcasAbiertas(true);
+      if (window.matchMedia("(max-width: 1279px)").matches) setMenuOpen(true);
+    };
+    window.addEventListener(ABRIR_MARCAS, abrir);
+    return () => window.removeEventListener(ABRIR_MARCAS, abrir);
+  }, []);
   const { usuario, recargar } = useUsuario();
   const router = useRouter();
   const dentro = !!usuario?.conSesion;

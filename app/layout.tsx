@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import BannerNavidad from "@/components/BannerNavidad";
 import Acompanante from "@/components/Acompanante";
 import { INSTAGRAM } from "@/lib/secciones";
 import Providers from "@/components/Providers";
@@ -62,6 +63,7 @@ export default function RootLayout({
     <html lang="es-CO" className={`${inter.variable} ${playfair.variable}`}>
       <body className="min-h-screen bg-rosa-50 font-sans text-noche">
         <Providers>
+          <BannerNavidad />
           <Navbar />
           <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
             {children}

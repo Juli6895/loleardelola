@@ -52,3 +52,16 @@ body {
 .animate-pulse-rosa {
   animation: pulse-rosa 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* La franja de mensajes de arriba (components/BannerNavidad.tsx): cada
+   mensaje entra suave, de abajo hacia arriba. */
+@keyframes banner-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-banner {
+  animation: banner-entra 0.5s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-banner { animation: none; }
+}

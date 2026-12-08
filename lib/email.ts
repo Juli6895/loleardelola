@@ -139,6 +139,35 @@ function plantilla(codigo: string, minutos: number): string {
 const escapar = (t: string) =>
   t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/**
+ * "Ya está solucionado": a quien le falló algo en la app, cuando
+ * Juliana lo marca como arreglado en Administración → Errores.
+ */
+export async function enviarErrorSolucionado(
+  correo: string,
+  datos: { servicio: string; url: string }
+): Promise<Resultado> {
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM) {
+    console.warn("[email] Sin RESEND_API_KEY: no se mandó el aviso de error solucionado.");
+    return { enviado: false, motivo: "correo-no-configurado" };
+  }
+  const titulo = "Ya está solucionado, puedes continuar";
+  const cuerpo = `Hace poco algo no te funcionó en ${datos.servicio}. Ya lo arreglamos: puedes volver y seguir donde ibas. Gracias por tu paciencia.`;
+  return enviar(correo, {
+    subject: titulo,
+    html: `
+<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:420px;margin:0 auto;padding:32px 24px;color:#2b2430">
+  <p style="font-size:22px;margin:0 0 4px;font-weight:600">LoleardLola</p>
+  <p style="margin:0 0 24px;color:#7a6f78;font-size:14px">Todo funciona otra vez</p>
+  <p style="font-size:18px;font-weight:600;margin:0 0 8px">${titulo}</p>
+  <p style="font-size:15px;color:#5c525c;margin:0 0 24px">${escapar(cuerpo)}</p>
+  <a href="${escapar(datos.url)}" style="display:inline-block;background:#2b2430;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px;font-weight:600">Continuar</a>
+  <p style="font-size:12px;color:#8d8189;margin:28px 0 0">Te llega porque algo te falló en LoleardLola y queríamos contarte que ya está bien.</p>
+</div>`.trim(),
+    text: `${titulo}\n${cuerpo}\nContinuar: ${datos.url}`,
+  });
+}
+
 function plantillaAviso(a: { titulo: string; cuerpo: string; url: string; imagen?: string | null }): string {
   const foto = a.imagen && /^https:\/\//.test(a.imagen)
     ? `<img src="${escapar(a.imagen)}" alt="" style="width:100%;max-width:280px;border-radius:12px;margin:0 0 20px" />`

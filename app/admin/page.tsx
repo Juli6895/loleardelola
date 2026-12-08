@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { SQL_GASTOS } from "@/lib/sql-gastos";
 import type { Rentabilidad } from "@/lib/rentabilidad";
@@ -58,7 +58,19 @@ type Datos = {
   embudo: Array<{ paso: string; personas: number }>;
   etiquetas: Array<{ etapa: string; etiquetas: Array<{ evento: string; cuando: string; veces: number; personas: number }> }>;
   secciones: Array<{ seccion: string; visitas: number; personas: number; minutosPromedio: number }>;
-  errores: Array<{ servicio: string; lugar: string; error: string; veces: number; personas: number; correos: string[]; ultimaVez: string }>;
+  errores: Array<{
+    clave: string;
+    servicio: string;
+    lugar: string;
+    ruta: string;
+    error: string;
+    veces: number;
+    personas: number;
+    correos: string[];
+    ultimaVez: string;
+    porAvisar: Array<{ userId: string | null; deviceId: string | null }>;
+    avisadas: number;
+  }>;
   erroresPorCorreo: Array<{ correo: string; servicio: string; lugar: string; error: string; veces: number; ultimaVez: string }>;
   comercios: Fila[];
   prendas: Fila[];
@@ -219,12 +231,15 @@ export default function AdminPage() {
       </Seccion>
 
       {/* ---- Errores ---- */}
-      <Seccion titulo="Errores" nota="En qué servicio pasó, cuál fue el error, a qué correos les salió, cuántas veces y cuándo fue la última.">
+      <Seccion
+        titulo="Errores"
+        nota="En qué servicio pasó, cuál fue el error, a qué correos les salió, cuántas veces y cuándo fue la última. Cuando lo arregles, toca &quot;Solucionado: avisarles&quot;: les llega un correo (si tienen cuenta), al celular (si activaron los avisos) y, a todas, un aviso en la app la próxima vez que entren."
+      >
         {datos.errores.length === 0 ? (
           <Vacio>Sin errores registrados.</Vacio>
         ) : (
           <Tabla
-            columnas={["Servicio", "Dónde", "Error", "Correos", "Veces", "Última vez"]}
+            columnas={["Servicio", "Dónde", "Error", "Correos", "Veces", "Última vez", "Aviso"]}
             filas={datos.errores.map((e) => [
               e.servicio,
               e.lugar,
@@ -232,6 +247,7 @@ export default function AdminPage() {
               e.correos.join(", "),
               String(e.veces),
               fecha(e.ultimaVez),
+              <AvisarSolucionado key={e.clave} error={e} onCambio={cargar} />,
             ])}
           />
         )}
@@ -377,7 +393,71 @@ function Embudo({ pasos }: { pasos: Array<{ paso: string; personas: number }> })
   );
 }
 
-function Tabla({ columnas, filas }: { columnas: string[]; filas: string[][] }) {
+/**
+ * "Solucionado: avisarles" (app/api/admin/errores): les cuenta a las
+ * personas a las que les falló este error que ya pueden continuar.
+ */
+function AvisarSolucionado({ error, onCambio }: { error: Datos["errores"][number]; onCambio: () => void }) {
+  const [estado, setEstado] = useState<"listo" | "enviando" | "confirmar">("listo");
+  const [resultado, setResultado] = useState<string | null>(null);
+  const n = error.porAvisar.length;
+
+  const avisar = async () => {
+    setEstado("enviando");
+    try {
+      const r = await fetchConDispositivo("/api/admin/errores", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clave: error.clave, servicio: error.servicio, ruta: error.ruta, personas: error.porAvisar }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "No se pudo avisar");
+      setResultado(
+        `Avisadas ${j.personas}: ${j.porCorreo} por correo, ${j.alCelular} al celular, todas en la app.`
+      );
+      onCambio();
+    } catch (e) {
+      setResultado(e instanceof Error ? e.message : "No se pudo avisar");
+    } finally {
+      setEstado("listo");
+    }
+  };
+
+  if (resultado) return <span className="text-xs text-noche/60">{resultado}</span>;
+  if (n === 0) {
+    return <span className="text-xs text-noche/45">{error.avisadas > 0 ? `Ya avisadas (${error.avisadas})` : "Sin a quién avisar"}</span>;
+  }
+  if (estado === "confirmar") {
+    return (
+      <span className="flex flex-col gap-1 text-xs">
+        <span className="text-noche/70">¿Ya está arreglado? Se les avisa a {n}.</span>
+        <span className="flex gap-2">
+          <button type="button" onClick={avisar} className="rounded-full bg-noche px-3 py-1 font-medium text-white hover:bg-rosa-500">
+            Sí, avisarles
+          </button>
+          <button type="button" onClick={() => setEstado("listo")} className="rounded-full px-3 py-1 text-noche/60 hover:bg-rosa-50">
+            Cancelar
+          </button>
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-col gap-1">
+      <button
+        type="button"
+        disabled={estado === "enviando"}
+        onClick={() => setEstado("confirmar")}
+        className="whitespace-nowrap rounded-full border border-noche/20 px-3 py-1 text-xs font-medium text-noche transition hover:border-noche disabled:opacity-50"
+      >
+        {estado === "enviando" ? "Avisando…" : `Solucionado: avisarles (${n})`}
+      </button>
+      {error.avisadas > 0 && <span className="text-xs text-noche/45">Ya avisadas: {error.avisadas}</span>}
+    </span>
+  );
+}
+
+function Tabla({ columnas, filas }: { columnas: string[]; filas: ReactNode[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[420px] text-sm">

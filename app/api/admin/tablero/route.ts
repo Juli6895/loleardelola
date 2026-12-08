@@ -293,9 +293,36 @@ export async function GET(req: Request) {
     if (e.nombre === "tope_alcanzado") return SERVICIO_POR_LIMITE[String(e.props?.recurso ?? "")] ?? lugar;
     return lugar.split(" · ")[0];
   };
+  // A dónde volver para seguir: la página donde pasó, o la del servicio.
+  const RUTA_POR_SERVICIO = new Map(Object.entries(SERVICIO_POR_RUTA).map(([r, s]) => [s, r]));
+  const rutaDe = (e: Evento, servicio: string) => {
+    const r = String(e.props?.ruta ?? "");
+    if (r.startsWith("/") && !r.startsWith("//")) return r;
+    return RUTA_POR_SERVICIO.get(servicio) ?? "/";
+  };
+  // Los avisos de "ya está solucionado" que ya se mandaron
+  // (app/api/admin/errores): por error y persona, el último.
+  const avisoDe = new Map<string, string>();
+  for (const e of todos) {
+    if (e.nombre !== "error_solucionado") continue;
+    const k = `${String(e.props?.clave ?? "")}|${persona(e)}`;
+    if (!avisoDe.has(k) || e.created_at > avisoDe.get(k)!) avisoDe.set(k, e.created_at);
+  }
   const porError = new Map<
     string,
-    { servicio: string; lugar: string; error: string; veces: number; personas: Set<string>; correos: Set<string>; ultimaVez: string }
+    {
+      clave: string;
+      servicio: string;
+      lugar: string;
+      ruta: string;
+      error: string;
+      veces: number;
+      personas: Set<string>;
+      correos: Set<string>;
+      ultimaVez: string;
+      // Por persona: con qué avisarle y cuándo le falló por última vez.
+      afectados: Map<string, { userId: string | null; deviceId: string | null; ultimaVez: string }>;
+    }
   >();
   const porCorreo = new Map<
     string,
@@ -310,9 +337,12 @@ export async function GET(req: Request) {
     const clave = `${lugar}|${error}`;
     const correo = quien(e);
     const fila = porError.get(clave) ?? {
+      clave,
       servicio: servicioDe(e, lugar),
       lugar,
+      ruta: rutaDe(e, servicioDe(e, lugar)),
       error,
+      afectados: new Map(),
       veces: 0,
       personas: new Set<string>(),
       correos: new Set<string>(),
@@ -320,6 +350,11 @@ export async function GET(req: Request) {
     };
     fila.veces++;
     fila.personas.add(persona(e));
+    const af = fila.afectados.get(persona(e)) ?? { userId: null, deviceId: null, ultimaVez: e.created_at };
+    af.userId = af.userId ?? e.user_id;
+    af.deviceId = af.deviceId ?? e.device_id;
+    if (e.created_at > af.ultimaVez) af.ultimaVez = e.created_at;
+    fila.afectados.set(persona(e), af);
     fila.correos.add(correo);
     if (e.created_at > fila.ultimaVez) fila.ultimaVez = e.created_at;
     porError.set(clave, fila);
@@ -338,11 +373,20 @@ export async function GET(req: Request) {
     porCorreo.set(claveCorreo, deCorreo);
   }
   const errores = Array.from(porError.values())
-    .map((f) => ({
-      ...f,
-      personas: f.personas.size,
-      correos: Array.from(f.correos).sort(),
-    }))
+    .map(({ afectados, ...f }) => {
+      // Falta avisarle a quien no ha recibido el aviso, o a quien le
+      // volvió a fallar después de recibirlo.
+      const porAvisar = Array.from(afectados.entries())
+        .filter(([p, a]) => (a.userId || a.deviceId) && (avisoDe.get(`${f.clave}|${p}`) ?? "") <= a.ultimaVez)
+        .map(([, a]) => ({ userId: a.userId, deviceId: a.deviceId }));
+      return {
+        ...f,
+        personas: f.personas.size,
+        correos: Array.from(f.correos).sort(),
+        porAvisar,
+        avisadas: afectados.size - porAvisar.length,
+      };
+    })
     .sort((a, b) => b.veces - a.veces)
     .slice(0, 30);
   const erroresPorCorreo = Array.from(porCorreo.values())

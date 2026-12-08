@@ -146,6 +146,10 @@ export const EVENTOS = [
   "outfits_compartidos",
   "outfit_reaccion",
   "compartidos_visto",
+  // "Ya está solucionado": el aviso a quien le falló algo (app/api/admin/errores)
+  // y cuándo lo vio en la app (components/AvisoSolucionado).
+  "error_solucionado",
+  "error_solucionado_visto",
   // Los consejos de abajo (components/Acompanante): cuál salió y cuál tocó.
   "consejo_visto",
   "consejo_clic",

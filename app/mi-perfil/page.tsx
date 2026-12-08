@@ -222,9 +222,6 @@ export default function MiPerfilPage() {
         subtonoGuardado={perfil?.subtono}
       />
 
-      {/* Lo mismo que el formulario, pero conversando (diciembre de 2026). */}
-      <AsesoraChat onPerfil={cargarPerfil} />
-
       <form
         onSubmit={guardarPerfil}
         className="rounded-2xl border border-rosa-100 bg-white p-6 shadow-sm sm:p-8"
@@ -703,6 +700,10 @@ export default function MiPerfilPage() {
       </div>
 
       {/* Lo que se va armando con sus me gusta en las combinaciones. */}
+      {/* Lola, la asesora: arranca con lo del formulario y todo lo que la
+          app sabe de ella (diciembre de 2026). */}
+      <AsesoraChat onPerfil={cargarPerfil} />
+
       <EstiloPropio />
 
       {/* Se vuelve a montar cuando se guarda el perfil: lo que falta

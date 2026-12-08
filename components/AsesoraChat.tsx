@@ -3,19 +3,32 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fetchConDispositivo } from "@/lib/device-id";
+import { anotarClicComercio } from "@/lib/use-evento";
 import type { PerfilSilueta } from "@/types";
 
 // =====================================================================
-// La asesora que conversa, en Mi perfil (lib/asesora.ts). En vez del
-// formulario, la clienta responde conversando y al final queda su
-// perfil guardado. La conversación vive en este navegador (localStorage)
-// para que no se pierda si cambia de página; se borra al terminar.
+// Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
+// el formulario y todo lo que la app sabe de ella, arranca la asesoría,
+// propone prendas reales de las tiendas y pregunta lo que haga falta.
+// La conversación vive en este navegador (localStorage) para que no se
+// pierda si cambia de página.
 // =====================================================================
 
-type Mensaje = { rol: "asesora" | "clienta"; texto: string };
-type Guardado = { mensajes: Mensaje[]; datos: Record<string, unknown>; opciones: string[] };
+type Producto = {
+  titulo: string;
+  precioCop: number | null;
+  imagen: string | null;
+  url: string;
+  tienda: string;
+  dominio?: string | null;
+};
+// productos: undefined mientras se buscan en las tiendas.
+type Prenda = { tipo: string; color: string; porQue: string; productos?: Producto[] };
+type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: Prenda[] };
+type Guardado = { mensajes: Mensaje[]; opciones: string[] };
 
-const LLAVE = "loleardelola:asesora";
+const LLAVE = "loleardelola:lola";
+const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
 function leer(): Guardado | null {
   try {
@@ -26,33 +39,86 @@ function leer(): Guardado | null {
   }
 }
 
+function guardar(g: Guardado) {
+  try {
+    localStorage.setItem(LLAVE, JSON.stringify(g));
+  } catch {}
+}
+
+function TarjetasPrendas({ prendas }: { prendas: Prenda[] }) {
+  // Las que no se encontraron en ninguna tienda no se muestran.
+  const visibles = prendas.filter((p) => p.productos === undefined || p.productos.length > 0);
+  if (visibles.length === 0) return null;
+  return (
+    <div className="mt-2 space-y-3">
+      {visibles.map((p, i) => (
+        <div key={i}>
+          <p className="mb-1.5 text-xs text-noche/60">
+            <span className="font-medium capitalize text-noche">
+              {p.tipo}
+              {p.color ? ` ${p.color}` : ""}
+            </span>
+            {p.porQue ? ` · ${p.porQue}` : ""}
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {p.productos === undefined &&
+              [0, 1].map((k) => (
+                <div key={k} className="h-[11.5rem] w-32 shrink-0 animate-pulse rounded-xl bg-rosa-50" />
+              ))}
+            {(p.productos ?? []).map((x) => (
+              <a
+                key={x.url}
+                href={x.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => anotarClicComercio({ tienda: x.tienda, dominio: x.dominio ?? null, origen: "lola", prenda: x.titulo })}
+                className="w-32 shrink-0 overflow-hidden rounded-xl border border-rosa-100 bg-white transition hover:border-noche"
+              >
+                {x.imagen && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={x.imagen} alt={x.titulo} className="h-36 w-full object-cover" loading="lazy" />
+                )}
+                <div className="p-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-noche">{x.tienda}</p>
+                  {x.precioCop != null && <p className="text-xs text-noche/70">{pesos(x.precioCop)}</p>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta) => void }) {
   const [abierta, setAbierta] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
-  const [datos, setDatos] = useState<Record<string, unknown>>({});
   const [opciones, setOpciones] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [terminada, setTerminada] = useState<{ conMembresia: boolean } | null>(null);
+  const [error, setError] = useState<{ texto: string; membresia: boolean } | null>(null);
   const abajo = useRef<HTMLDivElement>(null);
 
   // Si dejó una conversación a medias, se retoma.
   useEffect(() => {
     const g = leer();
     if (g && g.mensajes.length > 0) {
+      // Las que quedaron buscándose cuando se fue, ya no llegan: fuera.
+      g.mensajes = g.mensajes.map((m) =>
+        m.prendas ? { ...m, prendas: m.prendas.map((p) => ({ ...p, productos: p.productos ?? [] })) } : m
+      );
       setMensajes(g.mensajes);
-      setDatos(g.datos ?? {});
       setOpciones(g.opciones ?? []);
       setAbierta(true);
     }
   }, []);
 
   useEffect(() => {
-    abajo.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (mensajes.length > 0 || pensando) abajo.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [mensajes, pensando]);
 
-  async function enviar(lista: Mensaje[], datosAntes: Record<string, unknown>) {
+  async function enviar(lista: Mensaje[]) {
     setPensando(true);
     setError(null);
     setOpciones([]);
@@ -60,64 +126,81 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       const res = await fetchConDispositivo("/api/asesora", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensajes: lista, datos: datosAntes }),
+        // A Lola solo le va el texto: las fotos de las prendas no le hacen falta.
+        body: JSON.stringify({ mensajes: lista.map((m) => ({ rol: m.rol, texto: m.texto })) }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error ?? "La asesora no pudo responder. Intenta de nuevo.");
-      const nueva = [...lista, { rol: "asesora" as const, texto: j.mensaje as string }];
-      setMensajes(nueva);
-      setDatos(j.datos ?? {});
-      setOpciones(j.opciones ?? []);
-      if (j.terminado) {
-        try {
-          localStorage.removeItem(LLAVE);
-        } catch {}
-        setTerminada({ conMembresia: !!j.conMembresia });
-        if (j.perfil) onPerfil(j.perfil);
-      } else {
-        try {
-          localStorage.setItem(LLAVE, JSON.stringify({ mensajes: nueva, datos: j.datos ?? {}, opciones: j.opciones ?? [] }));
-        } catch {}
+      if (!res.ok) {
+        setError({ texto: j.error ?? "Lola no pudo responder. Intenta de nuevo.", membresia: j.destrabaCon === "membresia" });
+        return;
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo salió mal");
+      const prendas: Prenda[] = (j.prendas ?? []).map((p: Prenda) => ({ ...p, productos: undefined }));
+      const nueva: Mensaje[] = [...lista, { rol: "lola", texto: j.mensaje, prendas }];
+      setMensajes(nueva);
+      setOpciones(j.opciones ?? []);
+      guardar({ mensajes: nueva, opciones: j.opciones ?? [] });
+      if (j.perfil) onPerfil(j.perfil);
+      buscarFotos(nueva.length - 1, prendas, j.opciones ?? []);
+    } catch {
+      setError({ texto: "Lola no pudo responder. Intenta de nuevo.", membresia: false });
     } finally {
       setPensando(false);
     }
   }
 
+  // Las fotos de las prendas que propuso Lola: cada una por aparte, y
+  // se van mostrando a medida que llegan.
+  function buscarFotos(indice: number, prendas: Prenda[], opcionesDelMensaje: string[]) {
+    prendas.forEach((p, k) => {
+      const params = new URLSearchParams({ tipo: p.tipo, color: p.color ?? "" });
+      fetchConDispositivo(`/api/asesora/prendas?${params}`)
+        .then((r) => (r.ok ? r.json() : { productos: [] }))
+        .catch(() => ({ productos: [] }))
+        .then((j) => {
+          setMensajes((actuales) => {
+            const m = actuales[indice];
+            if (!m?.prendas) return actuales;
+            const copia = [...actuales];
+            copia[indice] = {
+              ...m,
+              prendas: m.prendas.map((x, n) => (n === k ? { ...x, productos: j.productos ?? [] } : x)),
+            };
+            guardar({ mensajes: copia, opciones: leer()?.opciones ?? opcionesDelMensaje });
+            return copia;
+          });
+        });
+    });
+  }
+
   function empezar() {
+    try {
+      localStorage.removeItem(LLAVE);
+    } catch {}
     setAbierta(true);
-    setTerminada(null);
     setMensajes([]);
-    setDatos({});
-    enviar([], {});
+    enviar([]);
   }
 
   function responder(t: string) {
     const limpio = t.trim();
     if (!limpio || pensando) return;
-    const lista = [...mensajes, { rol: "clienta" as const, texto: limpio }];
+    const lista: Mensaje[] = [...mensajes, { rol: "clienta", texto: limpio }];
     setMensajes(lista);
     setTexto("");
-    enviar(lista, datos);
-  }
-
-  function empezarDeNuevo() {
-    try {
-      localStorage.removeItem(LLAVE);
-    } catch {}
-    empezar();
+    enviar(lista);
   }
 
   if (!abierta) {
     return (
       <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-noche font-display text-2xl text-white">
+          L
+        </span>
         <div className="flex-1">
-          <p className="font-display text-xl text-noche">¿Prefieres conversarlo?</p>
+          <p className="font-display text-xl text-noche">Habla con Lola, tu asesora</p>
           <p className="mt-1 text-sm text-noche/70">
-            Tu asesora te hace las preguntas una por una, como en una cita de asesoría. Al final queda tu perfil
-            listo para tu manual de estilo.
+            Lola mira tu perfil, lo que te gusta, tu clóset y tus outfits guardados, y te asesora con prendas que
+            están hoy en las tiendas.
           </p>
         </div>
         <button
@@ -125,7 +208,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
           onClick={empezar}
           className="whitespace-nowrap rounded-full bg-noche px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rosa-500"
         >
-          Conversar con mi asesora
+          Empezar mi asesoría
         </button>
       </div>
     );
@@ -137,32 +220,37 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-noche font-display text-white">L</span>
           <div>
-            <p className="font-display text-base text-noche">Tu asesora</p>
-            <p className="text-xs text-noche/50">{pensando ? "Escribiendo…" : "LoleardLola"}</p>
+            <p className="font-display text-base text-noche">Lola</p>
+            <p className="text-xs text-noche/50">{pensando ? "Escribiendo…" : "Tu asesora de imagen"}</p>
           </div>
         </div>
         {mensajes.length > 1 && !pensando && (
-          <button type="button" onClick={empezarDeNuevo} className="text-xs text-noche/50 underline hover:text-noche">
-            Empezar de nuevo
+          <button type="button" onClick={empezar} className="text-xs text-noche/50 underline hover:text-noche">
+            Nueva asesoría
           </button>
         )}
       </div>
 
-      <div className="max-h-[26rem] space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
-        {mensajes.map((m, i) => (
-          <div key={i} className={`flex ${m.rol === "clienta" ? "justify-end" : "justify-start"}`}>
-            <p
-              className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm ${
-                m.rol === "clienta" ? "rounded-br-md bg-noche text-white" : "rounded-bl-md bg-rosa-50 text-noche/85"
-              }`}
-            >
-              {m.texto}
-            </p>
-          </div>
-        ))}
+      <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+        {mensajes.map((m, i) =>
+          m.rol === "clienta" ? (
+            <div key={i} className="flex justify-end">
+              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-noche px-4 py-2.5 text-sm text-white">
+                {m.texto}
+              </p>
+            </div>
+          ) : (
+            <div key={i} className="max-w-[92%]">
+              <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-rosa-50 px-4 py-2.5 text-sm text-noche/85">
+                {m.texto}
+              </p>
+              {m.prendas && m.prendas.length > 0 && <TarjetasPrendas prendas={m.prendas} />}
+            </div>
+          )
+        )}
         {pensando && (
           <div className="flex justify-start">
-            <p className="flex gap-1 rounded-2xl rounded-bl-md bg-rosa-50 px-4 py-3">
+            <p className="flex items-center gap-2 rounded-2xl rounded-bl-md bg-rosa-50 px-4 py-3 text-xs text-noche/50">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
@@ -170,85 +258,66 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
                   style={{ animationDelay: `${i * 150}ms` }}
                 />
               ))}
+              {mensajes.length === 0 && <span>Lola está mirando tu perfil…</span>}
             </p>
           </div>
         )}
         {error && (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}{" "}
-            <button
-              type="button"
-              onClick={() => enviar(mensajes, datos)}
-              className="font-medium underline"
-            >
-              Intentar de nuevo
-            </button>
+          <div className="rounded-xl bg-rosa-50 px-4 py-3 text-sm text-noche/80">
+            {error.texto}{" "}
+            {error.membresia ? (
+              <Link href="/membresia" className="font-medium text-rosa-600 underline">
+                Ve a Membresía
+              </Link>
+            ) : (
+              <button type="button" onClick={() => enviar(mensajes)} className="font-medium underline">
+                Intentar de nuevo
+              </button>
+            )}
           </div>
         )}
         <div ref={abajo} />
       </div>
 
-      {terminada ? (
-        <div className="border-t border-rosa-100 bg-rosa-50/40 px-5 py-4 text-sm text-noche/75">
-          <p className="font-medium text-noche">Tu perfil quedó guardado.</p>
-          {terminada.conMembresia ? (
-            <p className="mt-1">
-              Ya puedes{" "}
-              <a href="#manual" className="font-medium text-rosa-600 underline">
-                armar tu manual de estilo
-              </a>{" "}
-              con todo lo que me contaste.
-            </p>
-          ) : (
-            <p className="mt-1">
-              Con la membresía armo tu manual de estilo completo con todo lo que me contaste.{" "}
-              <Link href="/membresia" className="font-medium text-rosa-600 underline">
-                Ve a Membresía
-              </Link>
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="border-t border-rosa-100 px-4 py-3 sm:px-6">
-          {opciones.length > 0 && !pensando && (
-            <div className="mb-3 flex flex-wrap gap-2">
-              {opciones.map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  onClick={() => responder(o)}
-                  className="rounded-full border border-rosa-200 bg-white px-3 py-1.5 text-xs text-noche transition hover:border-noche"
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              responder(texto);
-            }}
-            className="flex gap-2"
+      <div className="border-t border-rosa-100 px-4 py-3 sm:px-6">
+        {opciones.length > 0 && !pensando && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {opciones.map((o) => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => responder(o)}
+                className="rounded-full border border-rosa-200 bg-white px-3 py-1.5 text-xs text-noche transition hover:border-noche"
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            responder(texto);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={500}
+            placeholder="Pregúntale a Lola…"
+            disabled={pensando}
+            className="min-w-0 flex-1 rounded-full border border-rosa-200 px-4 py-2 text-sm outline-none focus:border-noche disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={pensando || !texto.trim()}
+            className="rounded-full bg-noche px-4 py-2 text-sm font-medium text-white transition hover:bg-rosa-500 disabled:opacity-40"
           >
-            <input
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              maxLength={500}
-              placeholder="Escribe tu respuesta…"
-              disabled={pensando}
-              className="flex-1 rounded-full border border-rosa-200 px-4 py-2 text-sm outline-none focus:border-noche disabled:opacity-60"
-            />
-            <button
-              type="submit"
-              disabled={pensando || !texto.trim()}
-              className="rounded-full bg-noche px-4 py-2 text-sm font-medium text-white transition hover:bg-rosa-500 disabled:opacity-40"
-            >
-              Enviar
-            </button>
-          </form>
-        </div>
-      )}
+            Enviar
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

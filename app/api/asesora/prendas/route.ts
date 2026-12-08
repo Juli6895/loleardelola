@@ -4,15 +4,28 @@ import { resolverUserId } from "@/lib/sesion";
 import { buscarConFavoritasPrimero, esAccesorio } from "@/lib/catalogo-tiendas";
 
 // GET /api/asesora/prendas?tipo=blazer&color=beige
-//   → { productos }: hasta 2 prendas reales de las tiendas (foto, tienda,
-//     precio) para una prenda que propuso Lola. Va aparte de
+//   → { productos }: todas las prendas reales que se encuentren en las
+//     tiendas (foto, tienda, precio; hasta MAXIMO) para una prenda que
+//     propuso Lola. Va aparte de
 //     /api/asesora para que Lola conteste de una vez y las fotos lleguen
 //     después: buscar en las tiendas puede tardar.
 // Sus marcas favoritas salen primero. Si no hay, se va buscando más
 // general (ver abajo).
 
 export const maxDuration = 30;
-const MAXIMO = 2;
+const MAXIMO = 60;
+
+/** Reparte la lista para que no salgan seguidas las de una misma tienda. */
+function alternarTiendas<T extends { tienda: string }>(lista: T[]): T[] {
+  const porTienda = new Map<string, T[]>();
+  for (const x of lista) porTienda.set(x.tienda, [...(porTienda.get(x.tienda) ?? []), x]);
+  const colas = Array.from(porTienda.values());
+  const r: T[] = [];
+  for (let i = 0; r.length < lista.length; i++) {
+    for (const c of colas) if (c[i]) r.push(c[i]);
+  }
+  return r;
+}
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -30,7 +43,7 @@ export async function GET(req: Request) {
   }
 
   const buscar = (t: string, c: string | null) =>
-    buscarConFavoritasPrimero({ tipo: t, color: c, rasgos: [] }, MAXIMO * 3, favoritas)
+    buscarConFavoritasPrimero({ tipo: t, color: c, rasgos: [] }, MAXIMO, favoritas)
       .then((l) => {
         // Con foto y precio, y sin repetir la misma prenda en otra variante.
         const vistas = new Set<string>();
@@ -42,17 +55,21 @@ export async function GET(req: Request) {
         });
       })
       .catch(() => []);
-  // De lo más exacto a lo más general: "vestido midi de lino" verde →
-  // "vestido midi" verde → "vestido" verde → "vestido midi" de cualquier color.
+  // Todas las que hay (pedido de Juliana): primero las del color que
+  // propuso Lola y después las demás de ese tipo de prenda. Si con el
+  // nombre exacto no hay ninguna, se va soltando: "vestido midi de lino"
+  // → "vestido midi" → "vestido".
   const palabras = tipo.split(/\s+/).filter((p) => !["de", "en", "con", "y"].includes(p.toLowerCase()));
   const tipos = Array.from(new Set([tipo, palabras.slice(0, 2).join(" "), palabras[0]].filter(Boolean)));
-  const intentos: Array<[string, string | null]> = [
-    ...tipos.map((t): [string, string | null] => [t, color]),
-    ...(color ? [[tipos[Math.min(1, tipos.length - 1)], null] as [string, null]] : []),
-  ];
   let productos: Awaited<ReturnType<typeof buscar>> = [];
-  for (const [t, c] of intentos) {
-    productos = await buscar(t, c);
+  for (const t of tipos) {
+    const [delColor, todas] = await Promise.all([color ? buscar(t, color) : Promise.resolve([]), buscar(t, null)]);
+    const vistas = new Set<string>();
+    const unicas = [...delColor, ...todas].filter((x) => !vistas.has(x.url) && !!vistas.add(x.url));
+    // Las del color primero; dentro de cada grupo, una tienda a la vez
+    // (si no, la tienda con más prendas llena todo el principio).
+    const n = delColor.length;
+    productos = [...alternarTiendas(unicas.slice(0, n)), ...alternarTiendas(unicas.slice(n))];
     if (productos.length > 0) break;
   }
   return NextResponse.json({ productos: productos.slice(0, MAXIMO) });

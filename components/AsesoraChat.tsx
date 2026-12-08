@@ -28,6 +28,18 @@ type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: Prenda[] };
 type Guardado = { mensajes: Mensaje[]; opciones: string[] };
 
 const LLAVE = "loleardelola:lola";
+
+// Lola va sin foto, con su inicial (Juliana, diciembre de 2026).
+function FotoLola({ tamano, letra }: { tamano: string; letra: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`${tamano} ${letra} flex shrink-0 items-center justify-center rounded-full bg-noche font-display text-white`}
+    >
+      L
+    </span>
+  );
+}
 const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
 function leer(): Guardado | null {
@@ -59,6 +71,11 @@ function TarjetasPrendas({ prendas }: { prendas: Prenda[] }) {
               {p.color ? ` ${p.color}` : ""}
             </span>
             {p.porQue ? ` · ${p.porQue}` : ""}
+            {p.productos && p.productos.length > 2 && (
+              <span className="ml-1 whitespace-nowrap text-rosa-600">
+                · {p.productos.length} en tiendas, desliza →
+              </span>
+            )}
           </p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {p.productos === undefined &&
@@ -193,11 +210,9 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
   if (!abierta) {
     return (
       <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-noche font-display text-2xl text-white">
-          L
-        </span>
+        <FotoLola tamano="h-14 w-14" letra="text-2xl" />
         <div className="flex-1">
-          <p className="font-display text-xl text-noche">Habla con Lola, tu asesora</p>
+          <p className="font-display text-xl text-noche">Habla con Lola, tu asesora virtual</p>
           <p className="mt-1 text-sm text-noche/70">
             Lola mira tu perfil, lo que te gusta, tu clóset y tus outfits guardados, y te asesora con prendas que
             están hoy en las tiendas.
@@ -218,10 +233,10 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     <div className="overflow-hidden rounded-2xl border border-rosa-100 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-rosa-100 bg-rosa-50/60 px-5 py-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-noche font-display text-white">L</span>
+          <FotoLola tamano="h-9 w-9" letra="text-base" />
           <div>
             <p className="font-display text-base text-noche">Lola</p>
-            <p className="text-xs text-noche/50">{pensando ? "Escribiendo…" : "Tu asesora de imagen"}</p>
+            <p className="text-xs text-noche/50">{pensando ? "Escribiendo…" : "Asesora virtual de LoleardLola"}</p>
           </div>
         </div>
         {mensajes.length > 1 && !pensando && (

@@ -21,12 +21,18 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 // (components/Navbar.tsx escucha este evento).
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
 
-// Las fotos de la modelo, de cuerpo entero para que se vea la ropa; con
-// cada mensaje pasa a la siguiente.
-const FOTOS = ["/banner/look-1.jpg", "/banner/look-2.jpg", "/banner/look-3.jpg", "/banner/look-4.jpg"];
-
+// Cada mensaje con su foto de la modelo (public/banner), escogida para
+// el tema: la de Lola es la del blazer (Juliana, diciembre de 2026).
 // corto: en celular, para que no ocupe más de dos líneas.
-type Mensaje = { id: string; texto: string; corto?: string; href?: string; accion?: "marcas"; soloSinCuenta?: boolean };
+type Mensaje = {
+  id: string;
+  texto: string;
+  foto: string;
+  corto?: string;
+  href?: string;
+  accion?: "marcas";
+  soloSinCuenta?: boolean;
+};
 
 export const HREF_LOLA = "/mi-perfil#lola";
 
@@ -36,15 +42,16 @@ const MENSAJES: Mensaje[] = [
     texto: "Habla con Lola, tu asesora virtual: te conoce y te dice qué ponerte",
     corto: "Habla con Lola, tu asesora virtual",
     href: HREF_LOLA,
+    foto: "/banner/lola.jpg",
   },
-  { id: "registro", texto: "Regístrate y descubre más funcionalidades", href: "/entrar", soloSinCuenta: true },
-  { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil#colorimetria" },
-  { id: "corazon", texto: "Guarda con corazón tus prendas favoritas y consúltalas aquí", corto: "Guarda tus favoritas con corazón y míralas aquí", href: "/mis-outfits" },
-  { id: "marcas", texto: "Selecciona tus marcas favoritas", accion: "marcas" },
-  { id: "filtros", texto: "Personaliza tu búsqueda con los filtros", href: HREF_MIS_MARCAS },
-  { id: "tendencias", texto: "Consulta las tendencias 2027", href: "/tendencias" },
-  { id: "buscar", texto: "Busca esa prenda que te enamoró", href: "/buscar" },
-  { id: "closet", texto: "Sube prendas de tu clóset y combínalas", href: "/mi-closet" },
+  { id: "registro", texto: "Regístrate y descubre más funcionalidades", href: "/entrar", soloSinCuenta: true, foto: "/banner/look-3.jpg" },
+  { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
+  { id: "corazon", texto: "Guarda con corazón tus prendas favoritas y consúltalas aquí", corto: "Guarda tus favoritas con corazón y míralas aquí", href: "/mis-outfits", foto: "/banner/look-7.jpg" },
+  { id: "marcas", texto: "Selecciona tus marcas favoritas", accion: "marcas", foto: "/banner/look-1.jpg" },
+  { id: "filtros", texto: "Personaliza tu búsqueda con los filtros", href: HREF_MIS_MARCAS, foto: "/banner/look-6.jpg" },
+  { id: "tendencias", texto: "Consulta las tendencias 2027", href: "/tendencias", foto: "/banner/look-2.jpg" },
+  { id: "buscar", texto: "Busca esa prenda que te enamoró", href: "/buscar", foto: "/banner/look-4.jpg" },
+  { id: "closet", texto: "Sube prendas de tu clóset y combínalas", href: "/mi-closet", foto: "/banner/look-8.jpg" },
 ];
 
 const CADA_MS = 5000;
@@ -157,14 +164,14 @@ export default function BannerNavidad() {
           {/* Una tarjeta rosada detrás, un poco girada, como fotos apiladas. */}
           <div className="absolute inset-0 rotate-[5deg] rounded-2xl bg-rosa-200/70" />
           <div className="absolute inset-0 overflow-hidden rounded-2xl bg-rosa-100 shadow-suave ring-2 ring-white">
-          {FOTOS.map((foto, n) => (
+          {mensajes.map((m, n) => (
             <img
-              key={foto}
-              src={foto}
+              key={m.id}
+              src={m.foto}
               alt=""
               width={132}
               height={176}
-              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 motion-reduce:transition-none ${n === actual % FOTOS.length ? "opacity-100" : "opacity-0"}`}
+              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 motion-reduce:transition-none ${n === actual ? "opacity-100" : "opacity-0"}`}
             />
           ))}
           </div>

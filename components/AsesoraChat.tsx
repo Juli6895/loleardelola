@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchConDispositivo } from "@/lib/device-id";
-import { anotarClicComercio } from "@/lib/use-evento";
+import { anotar, anotarClicComercio } from "@/lib/use-evento";
 import type { PerfilSilueta } from "@/types";
+import TableroLola from "@/components/TableroLola";
 
 // =====================================================================
 // Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
@@ -114,6 +115,8 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
   const [opciones, setOpciones] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
+  const [tablero, setTablero] = useState(false);
+  const cerrarTablero = useCallback(() => setTablero(false), []);
   const [error, setError] = useState<{ texto: string; membresia: boolean } | null>(null);
   // null mientras se averigua.
   const [conMembresia, setConMembresia] = useState<boolean | null>(null);
@@ -259,6 +262,9 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     enviar(lista);
   }
 
+  // Las prendas que sugirió en la conversación y ya tienen fotos de tiendas.
+  const conFotos = mensajes.flatMap((m) => (m.prendas ?? []).filter((p) => (p.productos?.length ?? 0) > 0));
+
   if (conMembresia === false) {
     return (
       <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
@@ -312,12 +318,27 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
             <p className="text-xs text-noche/50">{pensando ? "Escribiendo…" : "Asesora virtual de LoleardLola"}</p>
           </div>
         </div>
-        {mensajes.length > 1 && !pensando && (
-          <button type="button" onClick={empezar} className="text-xs text-noche/50 underline hover:text-noche">
-            Nueva asesoría
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {conFotos.length >= 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTablero(true);
+                anotar("lola_tablero", { prendas: conFotos.length });
+              }}
+              className="rounded-full bg-noche px-3 py-1.5 text-xs font-medium text-white transition hover:bg-rosa-500"
+            >
+              Ver mi tablero
+            </button>
+          )}
+          {mensajes.length > 1 && !pensando && (
+            <button type="button" onClick={empezar} className="text-xs text-noche/50 underline hover:text-noche">
+              Nueva asesoría
+            </button>
+          )}
+        </div>
       </div>
+      {tablero && <TableroLola prendas={conFotos} onCerrar={cerrarTablero} />}
 
       <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
         {mensajes.map((m, i) =>

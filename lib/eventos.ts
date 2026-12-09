@@ -139,6 +139,7 @@ export const EVENTOS = [
   "perdiendo_clic",
   "aviso_lola_visto",
   "aviso_lola_clic",
+  "lola_tablero",
   // La colorimetría gratis de Mi perfil (components/ColorimetriaGratis).
   "colorimetria_gratis",
   "colorimetria_a_membresia",

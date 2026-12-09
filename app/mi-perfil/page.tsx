@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import CabeceraCuenta from "@/components/CabeceraCuenta";
@@ -9,7 +10,6 @@ import GenerarManual from "@/components/GenerarManual";
 import { fetchConDispositivo } from "@/lib/device-id";
 import ColorimetriaGratis from "@/components/ColorimetriaGratis";
 import EstiloPropio from "@/components/EstiloPropio";
-import AsesoraChat from "@/components/AsesoraChat";
 import { SILUETAS } from "@/lib/image-consulting/morfologia";
 import { PERSONALIDADES } from "@/lib/image-consulting/personalidad";
 import {
@@ -223,7 +223,11 @@ export default function MiPerfilPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <SubNavCuenta />
-      <EncabezadoSeccion titulo="Mi perfil" destacado="de estilo" frase="Tus medidas, tu color y lo que quieres proyectar." />
+      <EncabezadoSeccion titulo="Mi perfil" destacado="de estilo" frase="Cuéntanos de ti: con esto sabemos qué te queda bien.">
+        <a href="#bust" className="inline-block rounded-full bg-noche px-6 py-3 text-sm font-semibold text-white transition hover:bg-rosa-500">
+          Llenar mi perfil
+        </a>
+      </EncabezadoSeccion>
 
       {/* Quién eres, tu nombre, y qué destraba la membresía. */}
       <CabeceraCuenta />
@@ -715,9 +719,20 @@ export default function MiPerfilPage() {
       {/* Lo que se va armando con sus me gusta en las combinaciones. */}
       {/* Lola, la asesora: arranca con lo del formulario y todo lo que la
           app sabe de ella (diciembre de 2026). */}
-      <div id="lola" className="scroll-mt-24">
-        <AsesoraChat onPerfil={cargarPerfil} perfil={perfil} />
-      </div>
+      {/* Lola tiene su propia pestaña (Fase 1, diciembre de 2026). */}
+      <Link
+        href="/lola"
+        className="group flex items-center gap-4 rounded-3xl bg-noche p-5 text-white transition hover:bg-rosa-600"
+      >
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white font-display text-xl text-noche">
+          L
+        </span>
+        <span className="flex-1">
+          <span className="block font-display text-xl">Habla con Lola</span>
+          <span className="block text-sm text-white/70">Pídele un look desde tu perfil y tu manual.</span>
+        </span>
+        <span aria-hidden className="text-xl">→</span>
+      </Link>
 
       <EstiloPropio />
 

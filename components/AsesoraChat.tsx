@@ -8,6 +8,7 @@ import type { PerfilSilueta } from "@/types";
 import TableroLola, { TableroEnChat } from "@/components/TableroLola";
 import { PERFIL_CAMBIO } from "@/components/ColorimetriaGratis";
 import type { Requisito } from "@/lib/requisitos-lola";
+import BotonAvisame from "@/components/BotonAvisame";
 
 // =====================================================================
 // Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
@@ -108,10 +109,12 @@ function TarjetasPrendas({
                 return (
                   <div
                     key={x.url}
-                    className={`w-32 shrink-0 overflow-hidden rounded-xl border bg-white transition ${
+                    className={`relative w-32 shrink-0 overflow-hidden rounded-xl border bg-white transition ${
                       si ? "border-rosa-500 ring-2 ring-rosa-300" : "border-rosa-100"
                     } ${no ? "opacity-40 grayscale" : ""}`}
                   >
+                    {/* El corazón, igual que en Promociones: te avisamos cuando baje. */}
+                    <BotonAvisame prenda={{ url: x.url, titulo: x.titulo, imagen: x.imagen ?? null, precioCop: x.precioCop ?? null }} />
                     <a
                       href={x.url}
                       target="_blank"
@@ -543,8 +546,7 @@ export default function AsesoraChat({
         <div className="flex-1">
           <p className="font-display text-xl text-noche">Habla con Lola, tu asesora virtual</p>
           <p className="mt-1 text-sm text-noche/70">
-            Lola te conoce, te pregunta y te asesora con prendas que están hoy en las tiendas, y recuerda lo que le
-            cuentas para la próxima vez. Para activar a Lola necesitas la membresía.
+            Te dice qué ponerte, desde tu manual. Se activa con la membresía.
           </p>
         </div>
         <Link
@@ -600,7 +602,7 @@ export default function AsesoraChat({
             {falta.map((f) => (
               <li key={f.campo}>
                 <a
-                  href={`#${f.ancla}`}
+                  href={`/mi-perfil#${f.ancla}`}
                   onClick={(e) => {
                     const el = document.getElementById(f.ancla);
                     if (!el) return;

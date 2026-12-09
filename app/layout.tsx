@@ -64,7 +64,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es-CO" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="min-h-screen bg-rosa-50 font-sans text-noche">
+      <body className="min-h-screen bg-rosa-50 pb-16 font-sans text-noche md:pb-0">
         <Providers>
           <BannerNavidad />
           <Navbar />
@@ -78,6 +78,9 @@ export default function RootLayout({
               Hecho con amor en Colombia · {new Date().getFullYear()}
             </p>
             <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+              <Link href="/tendencias" className="hover:text-rosa-600 hover:underline">
+                Tendencias
+              </Link>
               <Link href="/preguntas" className="hover:text-rosa-600 hover:underline">
                 Preguntas frecuentes
               </Link>

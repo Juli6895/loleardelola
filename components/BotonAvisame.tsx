@@ -92,10 +92,10 @@ export default function BotonAvisame({ prenda }: { prenda: Prenda }) {
       if (problema) {
         // No es una falla: ese aparato no dio permiso de notificaciones.
         anotar("push_sin_permiso", { motivo: problema.slice(0, 160) });
-        toast(`Listo: si baja de precio te avisamos por correo. ${problema}`, { duration: 9000 });
+        toast(`Te avisamos cuando baje, por correo. ${problema}`, { duration: 9000 });
         return;
       }
-      toast.success("Listo: te avisamos si baja de precio");
+      toast.success("Te avisamos cuando baje");
     } catch (err: any) {
       anotar("aviso_error", { paso: "otro", motivo: String(err?.name ?? "") + ": " + String(err?.message ?? "").slice(0, 160) });
       toast.error(err.message ?? "No pudimos guardar el aviso.");

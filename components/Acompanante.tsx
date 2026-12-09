@@ -146,7 +146,7 @@ export default function Acompanante() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-sm animate-[aparecer_.4s_ease-out] rounded-2xl border border-rosa-100 bg-white/95 p-4 pr-10 text-sm text-noche/80 shadow-suave backdrop-blur sm:inset-x-auto sm:bottom-5 sm:left-5"
+      className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm animate-[aparecer_.4s_ease-out] rounded-2xl border border-rosa-100 bg-white/95 p-4 pr-10 text-sm text-noche/80 shadow-suave backdrop-blur sm:inset-x-auto md:bottom-5 sm:left-5"
     >
       <p>{consejo.texto}</p>
       <Link

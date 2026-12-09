@@ -48,7 +48,7 @@ export default function AvisoSolucionado() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-sm animate-[aparecer_.4s_ease-out] rounded-2xl border border-rosa-200 bg-white/95 p-4 pr-10 text-sm text-noche/75 shadow-suave backdrop-blur sm:inset-x-auto sm:bottom-5 sm:left-5"
+      className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-sm animate-[aparecer_.4s_ease-out] rounded-2xl border border-rosa-200 bg-white/95 p-4 pr-10 text-sm text-noche/75 shadow-suave backdrop-blur sm:inset-x-auto md:bottom-5 sm:left-5"
     >
       <p className="font-display text-base text-noche">Ya está solucionado</p>
       <p className="mt-1">

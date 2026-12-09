@@ -117,6 +117,7 @@ export const EVENTOS = [
   // Cambió entre "Solo promociones" y "Ver todo" (props.vista).
   "promos_vista",
   "promos_busqueda",
+  "lola_pagina_vista",
 
   // Puso su celular al crear la cuenta.
   "celular_puesto",
@@ -135,6 +136,7 @@ export const EVENTOS = [
   "otras_secciones_clic",
   "instagram_tienda_clic",
   "banner_clic",
+  "banner_cerrado",
   // Lo que se pierde quien no tiene cuenta (components/LoQueTePierdes).
   "perdiendo_visto",
   "perdiendo_clic",

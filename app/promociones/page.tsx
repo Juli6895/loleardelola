@@ -3,7 +3,6 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Promociones from "@/components/Promociones";
-import SubNavCuenta from "@/components/SubNavCuenta";
 import EncabezadoSeccion from "@/components/EncabezadoSeccion";
 import AnotarVista from "@/components/AnotarVista";
 
@@ -16,7 +15,6 @@ import AnotarVista from "@/components/AnotarVista";
 export default function PromocionesPage() {
   return (
     <div className="mx-auto max-w-6xl">
-      <SubNavCuenta />
       <AnotarVista nombre="promociones_visto" />
       {/* El mensaje de bienvenida: también es la página principal (app/page.tsx).
           No menciona la membresía (pedido de Juliana): con cuenta gratis

@@ -202,7 +202,8 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         </div>
       </div>
 
-      <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
+      <div className="flex items-center gap-2">
+      <form role="search" onSubmit={(e) => e.preventDefault()} className="relative flex-1">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-noche/40" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" strokeLinecap="round" />
@@ -226,6 +227,20 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
           </button>
         )}
       </form>
+      {/* Los filtros (prenda, talla, precio, ocasión y marcas favoritas):
+          antes se abrían desde la barra de arriba. */}
+      <button
+        type="button"
+        onClick={() => setPanelAbierto(true)}
+        className="flex shrink-0 items-center gap-2 rounded-full border border-rosa-200 bg-white px-4 py-3 text-sm font-medium text-noche transition hover:border-rosa-400"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+        <span className="hidden sm:inline">Filtros</span>
+        {conFiltros && <span className="h-2 w-2 rounded-full bg-rosa-500" aria-label="con filtros" />}
+      </button>
+      </div>
 
       {panelAbierto && (
         <PanelFiltros onCerrar={cerrarPanel}>

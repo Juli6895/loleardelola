@@ -17,7 +17,7 @@ import { useUsuario } from "@/lib/use-usuario";
 //   - se cierra con la X o sola a los 20 segundos.
 // =====================================================================
 
-const SIN_AVISO = ["/mi-perfil", "/entrar", "/membresia", "/admin", "/terminos", "/privacy"];
+const SIN_AVISO = ["/lola", "/mi-perfil", "/entrar", "/membresia", "/admin", "/terminos", "/privacy"];
 const ESPERA_MS = 20_000;
 const VISIBLE_MS = 20_000;
 const CADA_MS = 3 * 24 * 3600_000;
@@ -95,7 +95,7 @@ export default function AvisoLola() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-sm animate-[aparecer_.4s_ease-out] gap-3 rounded-2xl border border-rosa-200 bg-white/95 p-4 pr-10 text-sm text-noche/75 shadow-suave backdrop-blur sm:inset-x-auto sm:bottom-5 sm:left-5"
+      className="fixed inset-x-3 bottom-20 z-30 mx-auto flex max-w-sm animate-[aparecer_.4s_ease-out] gap-3 rounded-2xl border border-rosa-200 bg-white/95 p-4 pr-10 text-sm text-noche/75 shadow-suave backdrop-blur sm:inset-x-auto md:bottom-5 sm:left-5"
     >
       <span
         aria-hidden
@@ -111,7 +111,7 @@ export default function AvisoLola() {
           {!conMembresia && " Me activas con la membresía."}
         </p>
         <Link
-          href="/mi-perfil#lola"
+          href="/lola"
           onClick={() => {
             anotar("aviso_lola_clic", { conMembresia });
             setVisible(false);

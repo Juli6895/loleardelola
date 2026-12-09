@@ -181,7 +181,9 @@ export async function GET(req: Request) {
   const usuario = await usuarioActual(req);
   if (!usuario) return NextResponse.json({ mensajes: [], conMembresia: false });
   const conMembresia = tieneMembresia(usuario);
-  if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia });
+  // Sin membresía también va lo que le falta del perfil: el aviso de
+  // arriba le dice su siguiente paso (components/BannerNavidad).
+  if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia, ...(await faltaDe(usuario.id)) });
   const [m, { falta, tieneManual }] = await Promise.all([leerMemoria(usuario.id), faltaDe(usuario.id)]);
   return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia, falta, tieneManual });
 }

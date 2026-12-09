@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
-import { HREF_MIS_MARCAS } from "@/lib/secciones";
+import { HREF_LOLA } from "@/lib/secciones";
+import { fetchConDispositivo } from "@/lib/device-id";
+
+export { HREF_LOLA };
 
 // =====================================================================
 // El banner de arriba (diciembre de 2026, pedido de Juliana): mensajes
@@ -17,44 +20,35 @@ import { HREF_MIS_MARCAS } from "@/lib/secciones";
 // rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
 
-// "Mis marcas favoritas" no es una página: la barra abre su lista
-// (components/Navbar.tsx escucha este evento).
+// Antes eran 9 mensajes que rotaban (diciembre de 2026). Desde la Fase 1
+// de la propuesta de experiencia es UNO: su siguiente paso en la ruta de
+// estilo (Conócete → Tu manual → Lola → Compra), según lo que ya hizo.
+// Se puede cerrar (vuelve en la próxima visita).
+
+// Se deja por compatibilidad: ya nadie lo escucha.
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
 
-// Cada mensaje con su foto de la modelo (public/banner), escogida para
-// el tema: la de Lola es la del blazer (Juliana, diciembre de 2026).
-// corto: en celular, para que no ocupe más de dos líneas.
-type Mensaje = {
-  id: string;
-  texto: string;
-  foto: string;
-  corto?: string;
-  href?: string;
-  accion?: "marcas";
-  soloSinCuenta?: boolean;
-};
+type Mensaje = { id: string; texto: string; boton: string; href: string; foto: string };
 
-export const HREF_LOLA = "/mi-perfil#lola";
+const LLAVE_CERRADO = "banner_cerrado";
+const PRIMERO = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-const MENSAJES: Mensaje[] = [
-  {
-    id: "lola",
-    texto: "Habla con Lola, tu asesora virtual: te conoce y te dice qué ponerte",
-    corto: "Habla con Lola, tu asesora virtual",
-    href: HREF_LOLA,
-    foto: "/banner/lola.jpg",
-  },
-  { id: "registro", texto: "Regístrate y descubre más funcionalidades", href: "/entrar", soloSinCuenta: true, foto: "/banner/look-3.jpg" },
-  { id: "colorimetria", texto: "Consulta tu colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
-  { id: "corazon", texto: "Guarda con corazón tus prendas favoritas y consúltalas aquí", corto: "Guarda tus favoritas con corazón y míralas aquí", href: "/mis-outfits", foto: "/banner/look-7.jpg" },
-  { id: "marcas", texto: "Selecciona tus marcas favoritas", accion: "marcas", foto: "/banner/look-1.jpg" },
-  { id: "filtros", texto: "Personaliza tu búsqueda con los filtros", href: HREF_MIS_MARCAS, foto: "/banner/look-6.jpg" },
-  { id: "tendencias", texto: "Consulta las tendencias 2027", href: "/tendencias", foto: "/banner/look-2.jpg" },
-  { id: "buscar", texto: "Busca esa prenda que te enamoró", href: "/buscar", foto: "/banner/look-4.jpg" },
-  { id: "closet", texto: "Sube prendas de tu clóset y combínalas", href: "/mi-closet", foto: "/banner/look-8.jpg" },
-];
+/** Su siguiente paso. */
+function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
+  if (!conCuenta)
+    return { id: "registro", texto: "Crea tu cuenta gratis: te avisamos cuando baje lo que te gusta", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
+  if (estado && estado.falta.length > 0) {
+    const f = estado.falta[0];
+    return { id: "perfil", texto: `Te falta ${f.texto}: un minuto y te conocemos mejor`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-5.jpg" };
+  }
+  if (estado && !estado.conMembresia)
+    return { id: "membresia", texto: "Tu perfil está listo: activa tu manual de estilo y a Lola", boton: "Ver la membresía", href: "/membresia", foto: "/banner/look-1.jpg" };
+  if (estado && estado.tieneManual === false)
+    return { id: "manual", texto: "Tu manual de estilo te espera: qué te favorece y cómo combinarlo", boton: "Ver mi manual", href: "/manual", foto: "/banner/look-7.jpg" };
+  return { id: "lola", texto: "Pídele a Lola tu próximo look, desde tu manual", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" };
+}
 
-const CADA_MS = 5000;
+type Estado = { conMembresia: boolean; falta: Array<{ texto: string; ancla: string }>; tieneManual?: boolean };
 
 function esTemporadaNavidena(hoy = new Date()): boolean {
   return hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6);
@@ -87,149 +81,82 @@ function Estrella({ className = "" }: { className?: string }) {
   );
 }
 
-/** El botón principal del banner: Lola, la asesora virtual. */
-function BotonLola({ className }: { className: string }) {
-  return (
-    <Link
-      href={HREF_LOLA}
-      onClick={() => anotar("banner_clic", { mensaje: "boton_lola" })}
-      className={`shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-rosa-500 font-medium text-white shadow-suave transition hover:bg-noche ${className}`}
-    >
-      <span aria-hidden className="hidden h-6 w-6 items-center justify-center rounded-full bg-white font-display text-sm text-rosa-600 sm:flex">
-        L
-      </span>
-      Habla con Lola
-    </Link>
-  );
-}
-
 export default function BannerNavidad() {
   const pathname = usePathname();
-  const { usuario } = useUsuario();
+  const { usuario, cargando } = useUsuario();
   const conCuenta = !!usuario?.conSesion;
-  const mensajes = MENSAJES.filter((m) => !(m.soloSinCuenta && conCuenta));
-  const [i, setI] = useState(0);
-  const [pausado, setPausado] = useState(false);
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const [cerrado, setCerrado] = useState(false);
   // La fecha se mira en el navegador (el servidor puede estar en otro día).
   const [navidad, setNavidad] = useState(false);
-  useEffect(() => setNavidad(esTemporadaNavidena()), []);
-
   useEffect(() => {
-    if (pausado) return;
-    const t = setInterval(() => setI((x) => (x + 1) % mensajes.length), CADA_MS);
-    return () => clearInterval(t);
-  }, [pausado, mensajes.length]);
+    setNavidad(esTemporadaNavidena());
+    try {
+      setCerrado(sessionStorage.getItem(LLAVE_CERRADO) === "1");
+    } catch {}
+  }, []);
 
-  // En celular se puede pasar con el dedo.
-  const inicioX = useRef<number | null>(null);
-  const ir = (n: number) => setI(((n % mensajes.length) + mensajes.length) % mensajes.length);
+  // Con cuenta: qué le falta (perfil, membresía, manual).
+  useEffect(() => {
+    if (!conCuenta) return setEstado(null);
+    let vigente = true;
+    fetchConDispositivo("/api/asesora")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => vigente && j && setEstado({ conMembresia: !!j.conMembresia, falta: Array.isArray(j.falta) ? j.falta : [], tieneManual: j.tieneManual }))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+    // Se vuelve a mirar al cambiar de página: puede que acabe de llenar algo.
+  }, [conCuenta, pathname]);
 
-  if (pathname?.startsWith("/admin")) return null;
-  const actual = i % mensajes.length;
+  if (pathname?.startsWith("/admin") || cerrado || cargando) return null;
+  if (conCuenta && !estado) return null;
+  const m = siguientePaso(conCuenta, estado);
+  // En la página del paso no se muestra (ya está ahí).
+  if (pathname === m.href.split("#")[0]) return null;
 
-  const alTocar = (m: Mensaje) => {
-    anotar("banner_clic", { mensaje: m.id });
-    if (m.accion === "marcas") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      window.dispatchEvent(new Event(ABRIR_MARCAS));
-    }
+  const cerrar = () => {
+    setCerrado(true);
+    anotar("banner_cerrado", { mensaje: m.id });
+    try {
+      sessionStorage.setItem(LLAVE_CERRADO, "1");
+    } catch {}
   };
 
   return (
     <section
-      aria-label="Novedades de LoleardLola"
+      aria-label="Tu siguiente paso"
       className="relative overflow-hidden border-b border-rosa-100 bg-gradient-to-r from-rosa-100 via-rosa-50 to-white text-noche"
-      onMouseEnter={() => setPausado(true)}
-      onMouseLeave={() => setPausado(false)}
-      onFocus={() => setPausado(true)}
-      onBlur={() => setPausado(false)}
-      onTouchStart={(e) => (inicioX.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        if (inicioX.current === null) return;
-        const dx = e.changedTouches[0].clientX - inicioX.current;
-        if (Math.abs(dx) > 40) ir(actual + (dx < 0 ? 1 : -1));
-        inicioX.current = null;
-      }}
     >
       {navidad && (
         <>
           <Guirnalda />
-          <Estrella className="pointer-events-none absolute right-6 top-5 h-3 w-3 text-[#c7cbd1]" />
-          <Estrella className="pointer-events-none absolute right-14 bottom-3 hidden h-2 w-2 text-[#c7cbd1] sm:block" />
-          <Estrella className="pointer-events-none absolute right-24 top-6 hidden h-2 w-2 text-[#6b8cc4]/50 sm:block" />
+          <Estrella className="pointer-events-none absolute right-16 top-4 h-3 w-3 text-[#c7cbd1]" />
+          <Estrella className="pointer-events-none absolute right-24 bottom-3 hidden h-2 w-2 text-[#6b8cc4]/50 sm:block" />
         </>
       )}
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:gap-6 sm:px-6 lg:px-8">
-        <div aria-hidden className="relative h-[136px] w-[102px] shrink-0 sm:h-[176px] sm:w-[132px]">
-          {/* Una tarjeta rosada detrás, un poco girada, como fotos apiladas. */}
-          <div className="absolute inset-0 rotate-[5deg] rounded-2xl bg-rosa-200/70" />
-          <div className="absolute inset-0 overflow-hidden rounded-2xl bg-rosa-100 shadow-suave ring-2 ring-white">
-          {mensajes.map((m, n) => (
-            <img
-              key={m.id}
-              src={m.foto}
-              alt=""
-              width={132}
-              height={176}
-              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 motion-reduce:transition-none ${n === actual ? "opacity-100" : "opacity-0"}`}
-            />
-          ))}
-          </div>
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
+        <div aria-hidden className="relative h-[72px] w-[54px] shrink-0 sm:h-[96px] sm:w-[72px]">
+          <div className="absolute inset-0 rotate-[5deg] rounded-xl bg-rosa-200/70" />
+          <img src={m.foto} alt="" width={72} height={96} className="absolute inset-0 h-full w-full rounded-xl object-cover object-top shadow-suave ring-2 ring-white" />
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="overflow-hidden">
-            <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>
-              {mensajes.map((m, n) => {
-                const activo = n === actual;
-                const cuerpo = (
-                  <>
-                    {navidad && (
-                      <span className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-rosa-600 sm:text-[11px]">
-                        <Estrella className="h-2.5 w-2.5 text-[#c84b5b]/70" />
-                        Navidad en LoleardLola
-                        <Estrella className="h-2.5 w-2.5 text-[#5b8f6a]/70" />
-                      </span>
-                    )}
-                    <span className="flex items-center gap-3">
-                      <span className="line-clamp-2 font-display text-[15px] leading-snug sm:text-xl">
-                        <span className="sm:hidden">{m.corto ?? m.texto}</span>
-                        <span className="hidden sm:inline">{m.texto}</span>
-                      </span>
-                      <span aria-hidden className="hidden shrink-0 rounded-full bg-noche px-3 py-1 text-xs font-medium text-white transition group-hover:bg-rosa-500 sm:inline">
-                        Ver →
-                      </span>
-                    </span>
-                  </>
-                );
-                const clase = "group block w-full shrink-0 pr-2 text-left";
-                return m.href ? (
-                  <Link key={m.id} href={m.href} onClick={() => alTocar(m)} aria-hidden={!activo} tabIndex={activo ? 0 : -1} className={clase}>
-                    {cuerpo}
-                  </Link>
-                ) : (
-                  <button key={m.id} type="button" onClick={() => alTocar(m)} aria-hidden={!activo} tabIndex={activo ? 0 : -1} className={clase}>
-                    {cuerpo}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {/* Puntitos: cuál va y para saltar a otro. */}
-          <div className="mt-1.5 flex items-center gap-1.5">
-            {mensajes.map((m, n) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => ir(n)}
-                aria-label={`Ver mensaje ${n + 1} de ${mensajes.length}`}
-                aria-current={n === actual}
-                className={`h-1.5 rounded-full transition-all ${n === actual ? "w-5 bg-rosa-500" : "w-1.5 bg-rosa-300/70 hover:bg-rosa-400"}`}
-              />
-            ))}
-            <BotonLola className="ml-auto px-3 py-1 text-xs sm:hidden" />
-          </div>
-        </div>
-        <BotonLola className="hidden px-5 py-3 text-sm sm:flex" />
+        <p className="min-w-0 flex-1 font-display text-[15px] leading-snug sm:text-xl">{m.texto}</p>
+        <Link
+          href={m.href}
+          onClick={() => anotar("banner_clic", { mensaje: m.id })}
+          className="shrink-0 whitespace-nowrap rounded-full bg-noche px-4 py-2 text-xs font-medium text-white transition hover:bg-rosa-500 sm:px-5 sm:py-2.5 sm:text-sm"
+        >
+          {m.boton}
+        </Link>
+        <button
+          type="button"
+          onClick={cerrar}
+          aria-label="Cerrar"
+          className="-mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-noche/40 transition hover:bg-white hover:text-noche"
+        >
+          ×
+        </button>
       </div>
     </section>
   );

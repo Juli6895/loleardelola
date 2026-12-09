@@ -333,6 +333,10 @@ const TIENDAS: Tienda[] = [
   // ES_DE_HOMBRE_O_NINO por "TENIS HOMBRE") y Cosmos, bolsos (accesorios).
   { plataforma: "shopify", dominio: "calzadokadosh.com", nombre: "Kadosh", calzado: true },
   { plataforma: "shopify", dominio: "modacosmos.com", nombre: "Cosmos", calzado: true },
+  // Coralina (Medellín), a pedido de Juliana (diciembre de 2026). Solo
+  // zapatos, con nombres en inglés ("Sandals", "Boots", "Mules"); lo que
+  // no dice qué es ("puntudos en tejido") cuenta como zapato.
+  { plataforma: "shopify", dominio: "coralina.shop", nombre: "Coralina", soloCalzado: true, tipoPorDefecto: "zapato" },
 ];
 
 // Palabras que no ayudan a distinguir una prenda de otra.
@@ -636,11 +640,13 @@ const EN_INGLES: Record<string, string[]> = {
   tenis: ["tennis", "sneaker", "zapatilla"],
 };
 
-function patronesDeTipo(tipo: string): { inicio: RegExp; palabra: RegExp } {
+function patronesDeTipo(tipo: string): { inicio: RegExp; palabra: RegExp; fin: RegExp } {
   const alt = [...tiposDe(tipo), ...(EN_INGLES[tipo] ?? [])].flatMap(basesDe).join("|");
   return {
     inicio: new RegExp(`^(?:${alt})(?:s|es)?\\b`),
     palabra: new RegExp(`\\b(?:${alt})(?:s|es)?\\b`),
+    // En inglés el tipo va al final ("Isla Mare flatform Sandals").
+    fin: new RegExp(`\\b(?:${alt})(?:s|es)?$`),
   };
 }
 
@@ -1065,7 +1071,10 @@ export async function buscarEnCatalogos(
     )
   );
 
-  const { inicio, palabra } = patronesDeTipo(tipo);
+  const { inicio, palabra, fin } = patronesDeTipo(tipo);
+  // Las tiendas solo de zapatos que titulan en inglés (Coralina) ponen el
+  // tipo al final; en ellas no hay riesgo de que sea otra prenda.
+  const soloCalzado = new Set(TIENDAS.filter((t) => t.soloCalzado).map((t) => t.dominio));
   const rasgos = c.rasgos.map(frasesDe).filter((f) => f.length > 0);
 
   const puntuados: Array<{ p: Indexado; punto: number }> = [];
@@ -1076,7 +1085,8 @@ export async function buscarEnCatalogos(
       // tiendas titulan empezando por la categoría ("Vestido corto...",
       // "Blusa de lino..."), así que vale al comienzo del título, o en
       // la clasificación que la tienda le puso.
-      const enTitulo = inicio.test(p.titulo_n.trim());
+      const enTitulo =
+        inicio.test(p.titulo_n.trim()) || (soloCalzado.has(p.dominio) && fin.test(p.titulo_n.trim()));
       const enClase = palabra.test(p.clase_n);
       if (!enTitulo && !enClase) continue;
 
@@ -1277,6 +1287,10 @@ export function clasificarPrenda(d: {
     tipoPorOtroNombre(titulo_n) ??
     tipos.find((t) => patronesDeTipo(t).palabra.test(clase_n)) ??
     tipoDespuesDelNombre(titulo_n, tipos) ??
+    // Coralina titula en inglés con el tipo al final ("ankle Boots").
+    (TIENDAS.find((t) => t.dominio === d.dominio)?.soloCalzado
+      ? tipos.find((t) => patronesDeTipo(t).fin.test(titulo_n.trim()))
+      : undefined) ??
     TIENDAS.find((t) => t.dominio === d.dominio)?.tipoPorDefecto ??
     null;
   // Un top solar o de baño es vestido de baño, no un top (Juliana,

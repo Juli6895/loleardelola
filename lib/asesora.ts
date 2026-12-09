@@ -8,6 +8,7 @@ import { esAccesorio, type ProductoTienda } from "./catalogo-tiendas";
 import { COLUMNAS_PERFIL, datosDesdeFila, expediente, loQueFalta } from "./manual-estilo";
 import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import { PERSONALIDADES, type Personalidad } from "./image-consulting/personalidad";
+import { prendaQueCombina, problemasDelOutfit } from "./estructura-outfit";
 import { ESTACIONES, inferirEstacion, type Estacion } from "./image-consulting/colorimetria";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
@@ -135,8 +136,20 @@ CON ESTA SÍ, CON ESTA NO:
 - Si descartó TODAS las fotos de una prenda, pregúntale qué no le gustó de ESA prenda (el color, el corte, la tela, el precio), nombrándola, con esas razones en "opciones".
 - Recuérdale de vez en cuando, en pocas palabras, que puede marcar "sí" o "no" en las fotos para que vayas afinando.
 
+ASESORÍA DE IMAGEN: CÓMO SE ARMA UN OUTFIT (esto no se negocia):
+- Cada prenda tiene su lugar en el cuerpo: ARRIBA (blusa, camisa, camiseta, top, suéter, body), ABAJO (falda, pantalón, jean, short, bermuda), PIEZA COMPLETA (vestido, enterizo), CAPA (blazer, chaqueta, abrigo, cárdigan, chaleco), ZAPATOS y ACCESORIOS (bolso, cinturón, aretes, collar).
+- Un outfit es: una de arriba + UNA de abajo, o UNA pieza completa; más, si quieres, una capa, zapatos y accesorios.
+- Por eso: a una FALDA o un PANTALÓN (o un jean) se le sugiere algo de ARRIBA, una CAPA, ZAPATOS o ACCESORIOS. NUNCA otra prenda de abajo: una falda NO se combina con un jean ni con un pantalón. A un VESTIDO o ENTERIZO, solo capa, zapatos y accesorios. A una prenda de ARRIBA, algo de abajo (o una capa, zapatos, accesorios), nunca un vestido.
+- "Jean" sin más es el pantalón. La chaqueta de jean o la camisa de jean sí van con una falda (son capa y prenda de arriba).
+- Lo mismo cuando combines con algo de su CLÓSET: de su clóset solo propón lo que ocupa otro lugar en el cuerpo.
+- Proporción: si arriba es amplio, abajo más ajustado, y al revés; con falda o pantalón de tiro alto, la prenda de arriba metida o anudada marca la cintura.
+- Largo y zapato: con falda midi, zapatos que alarguen (tacón medio, bota alta, sandalia con algo de tacón, punta fina); con mini, bota o tenis para equilibrar; con pantalón ancho, algo de tacón o plataforma; con pantalón al tobillo, deja ver el tobillo.
+- Color: máximo 3 colores en el outfit (los neutros —negro, blanco, beige, camel, gris, azul oscuro— ayudan a unir); el color que más la favorece, cerca de la cara; el contraste del outfit, parecido al de ella (alto contraste: blanco con negro; bajo contraste: tonos cercanos).
+- Ocasión: oficina (cubre hombros y escote, largos a la rodilla o más, telas que no se arruguen), fin de semana (más cómodo, tenis, jean), fiesta de día (color y movimiento), noche o cóctel (una pieza protagonista, brillo o seda, tacón).
+- Texturas: una pieza con textura o estampado protagonista por outfit; lo demás acompaña (salvo que quiera proyectar creatividad: ahí se mezclan, con un color que repita).
+
 EL HILO DE LA CONVERSACIÓN:
-- Ten siempre claro de qué prenda te está hablando. La "prenda base" es la prenda con la que empezó la conversación (de su clóset, de lo que buscó o la primera que hablaron); la "última" es la última que sugeriste o de la que hablaron.
+- Ten siempre claro de qué prenda te está hablando. La "prenda base" es la prenda con la que empezó la conversación (de su clóset, de lo que buscó o la primera que hablaron); la "última" es la última que sugeriste o de la que hablaron. Si ella trae una prenda NUEVA para combinar ("ahora tengo una falda...", "¿y con este vestido?"), esa pasa a ser la prenda base desde ese momento.
 - Si su pregunta puede ser de cualquiera de las dos y no es claro ("¿y con qué la combino?", "¿en otro color?"), NO adivines: pregúntale si es la prenda base o la última, nombrándolas, y pon las dos en "opciones".
 - No te vayas solo por lo último: vuelve a la prenda base cuando el tema sea el outfit completo.
 - En "hilo" devuelve siempre la prenda base y la última, actualizadas (descríbelas corto: "blazer beige", "jean wide leg azul").
@@ -384,32 +397,56 @@ export async function conversarConLola(
   if (historia[historia.length - 1].role === "assistant") historia.push({ role: "user", content: "(sigue)" });
 
   const client = new Anthropic({ apiKey });
-  const response = await client.messages.create({
-    model: MODELO_LOLA,
-    max_tokens: 1000,
-    system: [
-      { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
-    ],
-    tools: [HERRAMIENTA],
-    tool_choice: { type: "tool", name: "responder" },
-    messages: historia,
-  });
-  anotarConsumo("asesora", MODELO_LOLA, response.usage, userId);
+  const pedir = async (conversacion: Anthropic.MessageParam[]) => {
+    const response = await client.messages.create({
+      model: MODELO_LOLA,
+      max_tokens: 1000,
+      system: [
+        { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
+        { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
+      ],
+      tools: [HERRAMIENTA],
+      tool_choice: { type: "tool", name: "responder" },
+      messages: conversacion,
+    });
+    anotarConsumo("asesora", MODELO_LOLA, response.usage, userId);
+    const uso = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    return (uso?.input ?? {}) as any;
+  };
+  const prendasDe = (r: any): Array<{ tipo: string }> =>
+    (Array.isArray(r.prendas) ? r.prendas : []).filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim());
 
-  const uso = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-  const r = (uso?.input ?? {}) as any;
+  const ultimoDeElla = [...mensajes].reverse().find((m) => m.rol === "clienta")?.texto ?? "";
+  let r = await pedir(historia);
+
+  // Red de seguridad del outfit (lib/estructura-outfit): si propone otra
+  // prenda del mismo lugar en el cuerpo (una falda con un jean), se le
+  // pide UNA vez que responda de nuevo, diciéndole qué estuvo mal.
+  const queCombina = () => prendaQueCombina(ultimoDeElla, corto(r.hilo?.base, 80) || memoria.hilo.base);
+  const problemas = problemasDelOutfit(queCombina(), prendasDe(r), String(r.mensaje ?? ""));
+  if (problemas.length > 0) {
+    console.warn("[lola] outfit mal armado, responde de nuevo:", problemas.join("; "));
+    const corregida = historia.map((m) => ({ ...m }));
+    const ultimo = corregida[corregida.length - 1];
+    ultimo.content = `${ultimo.content}\n\n(NOTA INTERNA DE LOLEARDLOLA, no la menciones: en un primer intento ${problemas.join(
+      "; "
+    )}. Eso no se combina: revisa "CÓMO SE ARMA UN OUTFIT" y responde de nuevo sin eso.)`;
+    r = await pedir(corregida);
+  }
+
   const mensaje = typeof r.mensaje === "string" ? r.mensaje.trim() : "";
   if (!mensaje) throw new Error("Lola no respondió");
 
   // Red de seguridad de la edad: aunque la IA se equivoque, desde los 35
   // no salen prendas muy cortas ni muy reveladoras, salvo que las haya
   // pedido ella en su último mensaje.
-  const ultimoDeElla = [...mensajes].reverse().find((m) => m.rol === "clienta")?.texto ?? "";
   const cuidarEdad = DESDE_LOS_35.includes(fila?.rango_edad) && !MUY_CORTAS.test(ultimoDeElla);
+  // Y si aun así insiste con una prenda del mismo lugar, esa no se muestra.
+  const base = queCombina();
 
-  const propuestas = (Array.isArray(r.prendas) ? r.prendas : [])
-    .filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim() && !esAccesorio(p.tipo))
+  const propuestas = prendasDe(r)
+    .filter((p: any) => !esAccesorio(p.tipo))
+    .filter((p: any) => problemasDelOutfit(base, [p], "").length === 0)
     .filter((p: any) => !(cuidarEdad && MUY_CORTAS.test(`${p.tipo} ${p.porQue ?? ""}`)))
     .slice(0, MAX_PRENDAS)
     .map((p: any) => ({ tipo: corto(p.tipo, 60), color: corto(p.color, 40), porQue: corto(p.porQue, 200) }));

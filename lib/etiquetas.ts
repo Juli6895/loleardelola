@@ -73,6 +73,7 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "filtros_abiertos", cuando: "Abre el panel de Filtros" },
       { evento: "filtro_aplicado", cuando: "Cambia marcas, talla o tipo de prenda (props.filtro, props.cantidad)" },
       { evento: "promos_vista", cuando: "Cambia entre \"Solo promociones\" y \"Ver todo\"" },
+      { evento: "promos_busqueda", cuando: "Escribe en el buscador de Promociones / Ver todo / Zapatos" },
       { evento: "promo_marca_abierta", cuando: "Abre todas las prendas de una marca" },
       { evento: "comercio_clic", cuando: "Toca una prenda y va a la tienda (props.origen)" },
       { evento: "seguimiento_creado", cuando: "Le da corazón a una prenda para que le avisemos si baja" },

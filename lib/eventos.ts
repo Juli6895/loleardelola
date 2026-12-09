@@ -116,6 +116,7 @@ export const EVENTOS = [
   "promo_marca_abierta",
   // Cambió entre "Solo promociones" y "Ver todo" (props.vista).
   "promos_vista",
+  "promos_busqueda",
 
   // Puso su celular al crear la cuenta.
   "celular_puesto",

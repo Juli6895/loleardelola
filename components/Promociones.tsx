@@ -102,8 +102,20 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
   const estilos = useEstilosFiltro();
   // El precio (lib/precio-filtro.ts), también de esta visita.
   const precios = usePreciosFiltro();
-  const filtros = `&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${precios.length > 0 ? `&precios=${encodeURIComponent(precios.join(","))}` : ""}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
-  const conFiltros = marcasVisibles !== null || prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0;
+  // El buscador (lib/buscar-texto.ts): por el nombre de la prenda o la
+  // tienda, sin IA. Se busca cuando deja de escribir.
+  const [escrito, setEscrito] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const q = escrito.trim();
+      setBusqueda(q);
+      if (q.length >= 3) anotar("promos_busqueda", { q: q.slice(0, 60), seccion });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [escrito, seccion]);
+  const filtros = `${busqueda ? `&q=${encodeURIComponent(busqueda)}` : ""}&prendas=${encodeURIComponent(prendas.join(","))}&tallas=${encodeURIComponent(misTallas.join(","))}&estilos=${encodeURIComponent(estilos.join(","))}${precios.length > 0 ? `&precios=${encodeURIComponent(precios.join(","))}` : ""}${seccion === "zapatos" ? "&seccion=zapatos" : ""}`;
+  const conFiltros = !!busqueda || marcasVisibles !== null || prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0;
   const acceso = useAccesoPromos();
   const vista = useVistaPromos();
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -190,6 +202,31 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         </div>
       </div>
 
+      <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-noche/40" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+        </svg>
+        <input
+          type="search"
+          value={escrito}
+          onChange={(e) => setEscrito(e.target.value)}
+          placeholder={seccion === "zapatos" ? "Busca: botas negras, tenis blancos, sandalias..." : "Busca: blusa de lino, jean wide leg, vestido negro..."}
+          aria-label={seccion === "zapatos" ? "Buscar zapatos" : "Buscar prendas"}
+          className="w-full rounded-full border border-rosa-200 bg-white py-3 pl-12 pr-11 text-sm text-noche placeholder:text-noche/40 focus:border-rosa-400 focus:outline-none focus:ring-2 focus:ring-rosa-100"
+        />
+        {escrito && (
+          <button
+            type="button"
+            onClick={() => setEscrito("")}
+            aria-label="Borrar búsqueda"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-noche/50 hover:text-noche"
+          >
+            ✕
+          </button>
+        )}
+      </form>
+
       {panelAbierto && (
         <PanelFiltros onCerrar={cerrarPanel}>
           <Filtros
@@ -226,7 +263,15 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         />
       )}
 
-      {vista === "promos" && vacio && (prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0) && (
+      {vista === "promos" && vacio && busqueda && (
+        <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
+          Hoy no hay promociones de “{busqueda}”.{" "}
+          <button type="button" onClick={() => guardarVista("todo")} className="font-medium text-rosa-600 underline-offset-2 hover:underline">
+            Búscalo en Ver todo
+          </button>
+        </p>
+      )}
+      {vista === "promos" && vacio && !busqueda && (prendas.length > 0 || misTallas.length > 0 || estilos.length > 0 || precios.length > 0) && (
         <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
           No hay promociones con esos filtros hoy. Prueba con otra prenda, talla, precio u ocasión.
         </p>

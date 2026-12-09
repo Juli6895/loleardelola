@@ -3,6 +3,7 @@ import { deLosTipos, facetas, filtrar, porMarca, todasLasPromos, type Promo } fr
 import { estilosValidos } from "@/lib/estilo-prenda";
 import { cumplePrecio, rangosValidos } from "@/lib/precio-filtro";
 import { seccionDe, tallaDeSeccion, vaEnSeccion } from "@/lib/calzado";
+import { cumpleBusqueda, palabrasDeBusqueda } from "@/lib/buscar-texto";
 
 // GET /api/promos
 //   ?tipos=vestido|blusa  → { relacionadas, marcas }: las de esas prendas
@@ -20,6 +21,8 @@ import { seccionDe, tallaDeSeccion, vaEnSeccion } from "@/lib/calzado";
 //   ?soloMarcas=1         → { marcas }: las marcas que tienen promos de
 //                           esa sección (con &seccion=zapatos, las que
 //                           venden zapatos).
+//   &q=blusa lino         → el buscador: el nombre de la prenda o la
+//                           tienda tiene esas palabras (lib/buscar-texto.ts).
 //   &tallas=S,M           → solo las que tienen esa talla disponible y
 //                           rebajada, con el precio de esa talla.
 // La respuesta principal trae además { facetas }: cuántas hay de cada
@@ -58,6 +61,7 @@ export async function GET(req: Request) {
   const estilos = estilosValidos(lista("estilos"));
   // &precios=hasta-100,mas-300 → rangos de lib/precio-filtro.ts.
   const precios = rangosValidos(lista("precios"));
+  const palabras = palabrasDeBusqueda(params.get("q"));
   const marcas = new Set(
     (params.get("marcas") ?? "")
       .split(",")
@@ -72,7 +76,9 @@ export async function GET(req: Request) {
     if (params.get("soloMarcas") === "1") {
       return NextResponse.json({ marcas: Array.from(new Set(guardadas.map((p) => p.dominio))) }, { headers: { "Cache-Control": CACHE } });
     }
-    const deMisMarcas = marcas.size > 0 ? guardadas.filter((p) => marcas.has(p.dominio)) : guardadas;
+    const deMisMarcas = (marcas.size > 0 ? guardadas.filter((p) => marcas.has(p.dominio)) : guardadas).filter((p) =>
+      cumpleBusqueda(palabras, p.titulo, p.tienda)
+    );
     // El precio se mira después de la talla: con talla, el precio es el de esa talla.
     const todas = filtrar(deMisMarcas, prendas, tallas, estilos).filter((p) => cumplePrecio(p.precioCop, precios));
     // Las tallas no viajan al navegador: ya se usaron para el precio.

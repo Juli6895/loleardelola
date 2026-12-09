@@ -3,6 +3,7 @@ import { prendasDeLaMarca } from "@/lib/catalogo-completo";
 import { estilosValidos } from "@/lib/estilo-prenda";
 import { rangosValidos } from "@/lib/precio-filtro";
 import { seccionDe } from "@/lib/calzado";
+import { palabrasDeBusqueda } from "@/lib/buscar-texto";
 
 // GET /api/promos/todo?marca=dominio&desde=1[&prendas=vestido,jean&tallas=S,M]
 //   → { prendas, siguiente }: "Ver todo" de Promociones. Todas las
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   if (!marca) return NextResponse.json({ prendas: [], siguiente: null }, { status: 400 });
 
   try {
-    const r = await prendasDeLaMarca(marca, desde, lista("prendas"), lista("tallas"), estilosValidos(lista("estilos")), seccionDe(params.get("seccion")), rangosValidos(lista("precios")));
+    const r = await prendasDeLaMarca(marca, desde, lista("prendas"), lista("tallas"), estilosValidos(lista("estilos")), seccionDe(params.get("seccion")), rangosValidos(lista("precios")), palabrasDeBusqueda(params.get("q")));
     const { fallo, ...cuerpo } = r;
     return NextResponse.json(cuerpo, { headers: { "Cache-Control": fallo ? "no-store" : CACHE } });
   } catch (e) {

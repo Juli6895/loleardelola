@@ -23,6 +23,9 @@ const PRECIOS_IA: Record<string, { entrada: number; salida: number; cacheEscritu
   // de prompts de hasta 100.000 tokens; confirmar en la página de
   // precios de Anthropic.
   "claude-haiku-5-5": { entrada: 0.1, salida: 0.5, cacheEscritura: 0.125, cacheLectura: 0.01 },
+  // Opus 5.5 (diciembre de 2026): Lola, la asesora. El razonamiento que
+  // hace antes de responder se cobra como salida.
+  "claude-opus-5-5": { entrada: 4, salida: 20, cacheEscritura: 5, cacheLectura: 0.2 },
 };
 
 // Google Vision (respaldo de la búsqueda si Claude falla): US$1,50 por
@@ -85,6 +88,7 @@ export const MODELO_ACTUAL: Partial<Record<ServicioIA, string>> = {
   personalidad_foto: "claude-haiku-5-5",
   personalidad_referencia: "claude-haiku-5-5",
   manual: "claude-sonnet-5",
+  asesora: "claude-opus-5-5",
   busqueda_respaldo: "google-vision",
 };
 

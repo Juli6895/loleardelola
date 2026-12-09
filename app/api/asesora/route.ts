@@ -18,6 +18,10 @@ import {
 } from "@/lib/asesora";
 import { COLUMNAS_REQUISITOS, faltaParaLola } from "@/lib/requisitos-lola";
 
+// Lola corre en Opus 5.5 (piensa antes de responder) y a veces responde
+// dos veces (si la primera choca con las reglas): necesita más tiempo.
+export const maxDuration = 120;
+
 // GET  /api/asesora → { mensajes, conMembresia } — la conversación guardada,
 //   para seguirla donde quedó (en cualquier dispositivo).
 // POST /api/asesora  { mensajes: [{ rol, texto, prendas? }] }

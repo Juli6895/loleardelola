@@ -3,11 +3,12 @@ import { supabaseAdmin } from "./supabase";
 import { anotarConsumo } from "./costos";
 import { gustosDe } from "./gustos";
 import { votosDe } from "./estilo-propio";
-import { esAccesorio, type ProductoTienda } from "./catalogo-tiendas";
+import { esAccesorio, tiendasConCatalogo, type ProductoTienda } from "./catalogo-tiendas";
 import { COLUMNAS_PERFIL, datosDesdeFila, expediente, loQueFalta } from "./manual-estilo";
 import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import { PERSONALIDADES, type Personalidad } from "./image-consulting/personalidad";
 import { prendaQueCombina, problemasDelOutfit } from "./estructura-outfit";
+import { SILUETAS } from "./image-consulting/morfologia";
 import { perfilTecnico, perfilTecnicoEnTexto, problemasDeEstilo, tendenciasParaElla, type PerfilTecnico } from "./estilismo";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
@@ -39,7 +40,7 @@ import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 // Solo con membresía (pedido de Juliana, diciembre de 2026).
 // =====================================================================
 
-export const MODELO_LOLA = "claude-haiku-5-5";
+export const MODELO_LOLA = "claude-opus-5-5";
 // Tope de mensajes de una conversación (de las dos).
 export const MAX_MENSAJES = 60;
 // Respuestas de Lola al día por persona.
@@ -120,6 +121,18 @@ PREGUNTA MUCHO, NO SUPONGAS:
 - Preguntar es para acertar, no para demorar: cuando ya sabes la ocasión y lo que quiere proyectar o lograr, SUGIERE. Y si ella te pide directamente que le digas qué ponerse ("ya dime", "sugiéreme", "qué me pongo"), sugiere en ESE mensaje con lo que sabes, y si quieres afinar, pregunta después de sugerir. Nunca más de 2 preguntas seguidas sin darle algo.
 
 EL PRIMER MENSAJE: saluda (si te acuerdas de algo de ella, menciónalo), dile en 1 o 2 frases algo concreto que ves de su estilo según el expediente, y haz UNA pregunta para empezar a conocer qué necesita hoy. No sugieras prendas todavía, salvo que ya sepas para qué las quiere.
+
+CÓMO DECIDES QUÉ RECOMENDAR (Juliana, diciembre de 2026), siempre en este orden, con lo que dice "PARA RECOMENDAR" en el expediente:
+1. Sus MARCAS FAVORITAS: el estilo de esas marcas es tu punto de partida (y la app busca primero en ellas).
+2. Si no tiene marcas favoritas, sus PRENDAS FAVORITAS (lo que le dio corazón o marcó con "sí"): de ahí sale su estilo.
+3. Sus MEDIDAS y SILUETA: qué cortes le quedan bien y cuáles no.
+4. Sus COLORES SUGERIDOS (su paleta): qué colores van cerca de la cara.
+5. Con eso, la recomendación: concreta, 1 o 2 prendas, y en "porQue" de qué salió.
+Si falta alguno de esos datos, no lo inventes: sigue con los que hay.
+
+NO DIVAGUES: ve al grano. Responde lo que te preguntó, sin rodeos, sin repetirle lo que ella ya dijo, sin explicar teoría de moda. Si ya puedes recomendar, recomienda; no hagas preguntas de relleno.
+
+RESPONDE SIEMPRE llamando a la herramienta "responder" (nunca en texto suelto).
 
 ORDEN DE PRIORIDAD (innegociable), cuando las cosas chocan: 1° su COLORIMETRÍA (lo que va cerca de la cara, de su paleta), 2° su SILUETA (cortes que le favorecen), 3° lo que QUIERE PROYECTAR, 4° TENDENCIAS y marcas. La tendencia es el toque final, nunca el punto de partida: si una tendencia no va con su color o su cuerpo, adáptala (abajo, en zapatos o en un accesorio) o no la uses. Antes de escribir, llena "auditoria" revisando cada prenda contra este orden; si algo falla en 1 o 2, cámbialo.
 
@@ -317,11 +330,38 @@ export async function expedienteDeLola(
   // Su paleta y su silueta, ya resueltas (lib/estilismo.ts).
   const tecnico = perfilTecnico(fila);
 
+  // Para recomendar, en el orden que pidió Juliana: marcas → prendas
+  // favoritas (si no hay marcas) → medidas y silueta → colores.
+  const nombreDe = new Map(tiendasConCatalogo().map((t) => [t.dominio, t.nombre]));
+  const marcas = favoritas.map((d) => nombreDe.get(d) ?? d);
+  const prendasFav = [
+    ...gustos,
+    ...votos.filter((v) => v.voto === "si" && v.titulo).map((v) => v.titulo as string),
+  ].slice(0, 12);
+  const sil = tecnico.silueta ? SILUETAS[tecnico.silueta] : null;
+  const paraRecomendar = [
+    "PARA RECOMENDAR (en este orden):",
+    marcas.length
+      ? `1. MARCAS FAVORITAS: ${marcas.join(", ")}. Parte del estilo de estas marcas.`
+      : "1. MARCAS FAVORITAS: no tiene. Usa sus prendas favoritas.",
+    prendasFav.length
+      ? `2. PRENDAS FAVORITAS: ${prendasFav.join("; ")}.`
+      : "2. PRENDAS FAVORITAS: ninguna todavía.",
+    sil
+      ? `3. MEDIDAS Y SILUETA: ${sil.label}${fila?.bust_cm ? ` (busto ${fila.bust_cm}, cintura ${fila.waist_cm}, cadera ${fila.hip_cm} cm${fila.height_cm ? `, estatura ${fila.height_cm}` : ""})` : ""}. Le queda bien: ${sil.prendasFavorecen.join("; ")}. Evita: ${sil.prendasEvitar.join("; ")}.`
+      : "3. MEDIDAS Y SILUETA: no las sabemos.",
+    tecnico.estacion
+      ? `4. COLORES SUGERIDOS: ${tecnico.paletaPermitida.join(", ")}. Lejos de la cara: ${tecnico.coloresEvitar.join(", ")}.`
+      : "4. COLORES SUGERIDOS: no sabemos su estación todavía.",
+    "5. Con eso, tu recomendación.",
+  ].join("\n");
+
   const lineas = (titulo: string, items: string[]) =>
     items.length ? `${titulo}:\n${items.map((i) => `- ${i}`).join("\n")}` : `${titulo}: nada todavía.`;
   const texto = [
     `NOMBRE: ${datos.nombre ?? "no lo sabemos (no la llames por ningún nombre)"}`,
     `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}`,
+    paraRecomendar,
     `PERFIL Y GUSTOS:\n${expediente(datos) || "No ha llenado el formulario todavía."}`,
     perfilTecnicoEnTexto(tecnico),
     `LO QUE FALTA DEL PERFIL: ${falta.length ? falta.join("; ") : "nada, está completo"}`,
@@ -401,19 +441,31 @@ export async function conversarConLola(
   const pedir = async (conversacion: Anthropic.MessageParam[]) => {
     const response = await client.messages.create({
       model: MODELO_LOLA,
-      // Con espacio para la auditoría interna, que va antes del mensaje.
-      max_tokens: 1800,
+      // Opus 5.5 piensa antes de responder (siempre: no se puede apagar).
+      // Con "medium" razona su perfil sin demorarse de más; el espacio es
+      // para ese razonamiento + la auditoría + el mensaje (solo se paga lo
+      // que use).
+      max_tokens: 8000,
+      output_config: { effort: "medium" },
       system: [
         { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
         { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
       ],
       tools: [HERRAMIENTA],
-      tool_choice: { type: "tool", name: "responder" },
+      // Opus 5.5 no acepta obligar la herramienta: se le pide en el prompt
+      // y, si igual responde en texto, ese texto es el mensaje.
+      tool_choice: { type: "auto" },
       messages: conversacion,
     });
     anotarConsumo("asesora", MODELO_LOLA, response.usage, userId);
     const uso = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-    return (uso?.input ?? {}) as any;
+    if (uso) return uso.input as any;
+    const suelto = response.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
+    return (suelto ? { mensaje: suelto, opciones: [], prendas: [] } : {}) as any;
   };
   const prendasDe = (r: any): Array<{ tipo: string }> =>
     (Array.isArray(r.prendas) ? r.prendas : []).filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim());

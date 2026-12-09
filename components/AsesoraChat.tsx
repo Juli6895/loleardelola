@@ -438,10 +438,21 @@ export default function AsesoraChat({
           setMensajes((actuales) => {
             const m = actuales[indice];
             if (!m?.prendas) return actuales;
+            // Lo que marcó "no" antes en la conversación no vuelve a salir,
+            // y lo que ya vio va al final: primero las opciones nuevas
+            // (Juliana: "le digo que no, luego me sale con las mismas").
+            const antes = actuales.slice(0, indice).flatMap((x) => x.prendas ?? []);
+            const descartadas = new Set(antes.flatMap((x) => x.no ?? []));
+            const vistas = new Set(antes.flatMap((x) => (x.productos ?? []).map((p) => p.titulo)));
+            const encontradas: Producto[] = (j.productos ?? []).filter((p: Producto) => !descartadas.has(p.titulo));
+            const productos = [
+              ...encontradas.filter((p) => !vistas.has(p.titulo)),
+              ...encontradas.filter((p) => vistas.has(p.titulo)),
+            ];
             const copia = [...actuales];
             copia[indice] = {
               ...m,
-              prendas: m.prendas.map((x, n) => (n === k ? { ...x, productos: j.productos ?? [] } : x)),
+              prendas: m.prendas.map((x, n) => (n === k ? { ...x, productos } : x)),
             };
             const g = leer();
             guardar({ ...g, mensajes: copia, opciones: g?.opciones ?? opcionesDelMensaje });

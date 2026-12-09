@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { anotar, anotarClicComercio } from "@/lib/use-evento";
 import type { PerfilSilueta } from "@/types";
-import TableroLola from "@/components/TableroLola";
+import TableroLola, { TableroEnChat } from "@/components/TableroLola";
 
 // =====================================================================
 // Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
@@ -26,7 +26,10 @@ type Producto = {
 // productos: undefined mientras se buscan en las tiendas.
 // si / no: los títulos de las fotos que marcó "con esta sí" o "con esta no".
 type Prenda = { tipo: string; color: string; porQue: string; productos?: Producto[]; si?: string[]; no?: string[] };
-type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: Prenda[] };
+// rol "tablero": el tablero que Lola le manda en el chat cuando acepta
+// prendas nuevas (siCuantas: cuántas había aceptado en ese momento). Se
+// queda en este navegador; a Lola no le va.
+type Mensaje = { rol: "lola" | "clienta" | "tablero"; texto: string; prendas?: Prenda[]; siCuantas?: number };
 type Hilo = { base?: string; ultima?: string };
 type Guardado = { mensajes: Mensaje[]; opciones: string[]; hilo?: Hilo; calificada?: boolean };
 type Eleccion = "si" | "no";
@@ -318,7 +321,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         // A Lola le va el texto y qué prendas sugirió (para no perder el
         // hilo); las fotos no le hacen falta.
         body: JSON.stringify({
-          mensajes: lista.map((m) => ({
+          mensajes: lista.filter((m) => m.rol !== "tablero").map((m) => ({
             rol: m.rol,
             texto: m.texto,
             ...(m.prendas?.length
@@ -420,6 +423,11 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     const limpio = t.trim();
     if (!limpio || pensando) return;
     const lista: Mensaje[] = [...mensajes, { rol: "clienta", texto: limpio }];
+    // Si aceptó prendas nuevas desde el último tablero, Lola le manda el
+    // tablero como va, antes de seguir.
+    const aceptadas = mensajes.reduce((n, m) => n + (m.prendas ?? []).reduce((k, p) => k + (p.si?.length ?? 0), 0), 0);
+    const ultimoTablero = [...mensajes].reverse().find((m) => m.rol === "tablero")?.siCuantas ?? 0;
+    if (aceptadas > ultimoTablero) lista.push({ rol: "tablero", texto: "", siCuantas: aceptadas });
     setMensajes(lista);
     setTexto("");
     enviar(lista);
@@ -507,7 +515,14 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
 
       <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
         {mensajes.map((m, i) =>
-          m.rol === "clienta" ? (
+          m.rol === "tablero" ? (
+            <TableroEnChat
+              key={i}
+              base={hilo.base}
+              prendas={mensajes.slice(0, i).flatMap((x) => x.prendas ?? [])}
+              onAgrandar={() => setTablero(true)}
+            />
+          ) : m.rol === "clienta" ? (
             <div key={i} className="flex justify-end">
               <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-noche px-4 py-2.5 text-sm text-white">
                 {m.texto}

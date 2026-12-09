@@ -130,6 +130,80 @@ function TarjetaBase({ base }: { base: Base }) {
   );
 }
 
+/** Las tarjetas del tablero (en el chat, más pequeño, o en grande). */
+function ContenidoTablero({
+  prendas,
+  base: nombreBase,
+  enChat = false,
+}: {
+  prendas: PrendaTablero[];
+  base?: string;
+  enChat?: boolean;
+}) {
+  const { base, indice } = baseDelTablero(nombreBase, prendas);
+  // La prenda base va de primera; las demás, en el orden en que llegaron.
+  const resto = indice >= 0 ? [prendas[indice], ...prendas.filter((_, i) => i !== indice)] : prendas;
+  const piezas = piezasDelTablero(resto, base?.foto);
+  return (
+    <div className={`gap-2 ${enChat ? "columns-3 sm:columns-4" : "columns-2 sm:columns-3"}`}>
+      {base && <TarjetaBase base={base} />}
+      {piezas.map((x, i) =>
+        x.clase === "color" ? (
+          <TarjetaColor key={`c${i}`} nombre={x.nombre} hex={x.hex} />
+        ) : (
+          <a
+            key={x.p.url}
+            href={x.p.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              anotarClicComercio({ tienda: x.p.tienda, dominio: x.p.dominio ?? null, origen: "lola_tablero", prenda: x.p.titulo })
+            }
+            className="group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={x.p.imagen!} alt={x.p.titulo} loading="lazy" className="w-full object-cover" />
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-noche/70 to-transparent px-2 pb-1.5 pt-6 text-[10px] font-semibold uppercase tracking-wide text-white opacity-0 transition group-hover:opacity-100">
+              {x.p.tienda}
+            </span>
+          </a>
+        )
+      )}
+    </div>
+  );
+}
+
+/**
+ * El tablero dentro del chat: lo que ha aceptado ("sí") hasta ese momento,
+ * desde la prenda base. Lola se lo va mandando a medida que acepta
+ * (Juliana, diciembre de 2026).
+ */
+export function TableroEnChat({
+  prendas,
+  base,
+  onAgrandar,
+}: {
+  prendas: PrendaTablero[];
+  base?: string;
+  onAgrandar: () => void;
+}) {
+  const aceptadas = prendas.filter((p) => p.si?.length);
+  if (aceptadas.length === 0) return null;
+  return (
+    <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-rosa-50 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-sm text-noche/85">
+          Así va <span className="font-display text-noche">tu tablero</span> con lo que aceptaste:
+        </p>
+        <button type="button" onClick={onAgrandar} className="whitespace-nowrap text-xs font-medium text-rosa-600 underline">
+          Verlo grande
+        </button>
+      </div>
+      <ContenidoTablero prendas={aceptadas} base={base} enChat />
+    </div>
+  );
+}
+
 export default function TableroLola({
   prendas,
   base: nombreBase,
@@ -139,11 +213,6 @@ export default function TableroLola({
   base?: string;
   onCerrar: () => void;
 }) {
-  const { base, indice } = baseDelTablero(nombreBase, prendas);
-  // La prenda base va de primera; las demás, en el orden en que llegaron.
-  const resto = indice >= 0 ? [prendas[indice], ...prendas.filter((_, i) => i !== indice)] : prendas;
-  const piezas = piezasDelTablero(resto, base?.foto);
-
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", alTeclear);
@@ -183,31 +252,7 @@ export default function TableroLola({
             ×
           </button>
         </div>
-        <div className="columns-2 gap-2 sm:columns-3">
-          {base && <TarjetaBase base={base} />}
-          {piezas.map((x, i) =>
-            x.clase === "color" ? (
-              <TarjetaColor key={`c${i}`} nombre={x.nombre} hex={x.hex} />
-            ) : (
-              <a
-                key={x.p.url}
-                href={x.p.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  anotarClicComercio({ tienda: x.p.tienda, dominio: x.p.dominio ?? null, origen: "lola_tablero", prenda: x.p.titulo })
-                }
-                className="group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-white"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={x.p.imagen!} alt={x.p.titulo} loading="lazy" className="w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-noche/70 to-transparent px-2 pb-1.5 pt-6 text-[10px] font-semibold uppercase tracking-wide text-white opacity-0 transition group-hover:opacity-100">
-                  {x.p.tienda}
-                </span>
-              </a>
-            )
-          )}
-        </div>
+        <ContenidoTablero prendas={prendas} base={nombreBase} />
       </div>
     </div>
   );

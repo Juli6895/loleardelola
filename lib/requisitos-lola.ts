@@ -22,8 +22,10 @@ export function faltaParaLola(fila: any): Requisito[] {
   }
   if (!f.rango_edad) falta.push({ campo: "edad", texto: "tu rango de edad", ancla: "rangoEdad" });
   if (!f.proyeccion) falta.push({ campo: "proyeccion", texto: "qué quieres proyectar", ancla: "proyeccion" });
+  // El manual (que Lola arma antes de empezar) la necesita.
+  if (!f.personalidad) falta.push({ campo: "personalidad", texto: "tu personalidad de estilo", ancla: "personalidad" });
   return falta;
 }
 
 /** Las columnas de users que hacen falta para revisarlo. */
-export const COLUMNAS_REQUISITOS = "silueta, bust_cm, waist_cm, hip_cm, tono_piel, color_cabello, subtono, rango_edad, proyeccion";
+export const COLUMNAS_REQUISITOS = "silueta, bust_cm, waist_cm, hip_cm, tono_piel, color_cabello, subtono, rango_edad, proyeccion, personalidad";

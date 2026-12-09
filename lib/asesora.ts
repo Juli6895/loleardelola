@@ -9,7 +9,16 @@ import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import { PERSONALIDADES, type Personalidad } from "./image-consulting/personalidad";
 import { prendaQueCombina, problemasDelOutfit } from "./estructura-outfit";
 import { SILUETAS } from "./image-consulting/morfologia";
-import { perfilTecnico, perfilTecnicoEnTexto, problemasDeEstilo, tendenciasParaElla, type PerfilTecnico } from "./estilismo";
+import {
+  coloresDelManual,
+  perfilTecnico,
+  perfilTecnicoEnTexto,
+  problemasDelManual,
+  problemasDeEstilo,
+  tendenciasParaElla,
+  type PerfilTecnico,
+} from "./estilismo";
+import { parsearManual } from "./manual-guardado";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
 // =====================================================================
@@ -121,6 +130,8 @@ PREGUNTA MUCHO, NO SUPONGAS:
 - Preguntar es para acertar, no para demorar: cuando ya sabes la ocasión y lo que quiere proyectar o lograr, SUGIERE. Y si ella te pide directamente que le digas qué ponerse ("ya dime", "sugiéreme", "qué me pongo"), sugiere en ESE mensaje con lo que sabes, y si quieres afinar, pregunta después de sugerir. Nunca más de 2 preguntas seguidas sin darle algo.
 
 EL PRIMER MENSAJE: saluda (si te acuerdas de algo de ella, menciónalo), dile en 1 o 2 frases algo concreto que ves de su estilo según el expediente, y haz UNA pregunta para empezar a conocer qué necesita hoy. No sugieras prendas todavía, salvo que ya sepas para qué las quiere.
+
+TU FUENTE ES SU MANUAL DE ESTILO (lo verás como "SU MANUAL" en el expediente). No inventes ni le des vueltas: revisas el manual y recomiendas desde ahí. Las prendas salen de su estilo, sus outfits y sus básicos; los colores, de su paleta (o un neutro). Si algo que te pide no está en el manual, adáptalo a lo que dice el manual y díselo en una frase.
 
 CÓMO DECIDES QUÉ RECOMENDAR (Juliana, diciembre de 2026), siempre en este orden, con lo que dice "PARA RECOMENDAR" en el expediente:
 1. Sus MARCAS FAVORITAS: el estilo de esas marcas es tu punto de partida (y la app busca primero en ellas).
@@ -285,12 +296,12 @@ export type Memoria = { notas: string[]; hilo: Hilo };
 export async function expedienteDeLola(
   userId: string,
   memoria: Memoria = { notas: [], hilo: {} }
-): Promise<{ texto: string; favoritas: string[]; fila: any; tecnico: PerfilTecnico }> {
+): Promise<{ texto: string; favoritas: string[]; fila: any; tecnico: PerfilTecnico; coloresManual: string[] }> {
   const sb = supabaseAdmin();
   const [fila, gustos, votos, closet, outfits, busquedas] = await Promise.all([
     sb
       .from("users")
-      .select(`${COLUMNAS_PERFIL}, subtono, estacion, peso_kg, marcas_favoritas`)
+      .select(`${COLUMNAS_PERFIL}, subtono, estacion, peso_kg, marcas_favoritas, manual_md`)
       .eq("id", userId)
       .single()
       .then((r) => r.data),
@@ -356,11 +367,33 @@ export async function expedienteDeLola(
     "5. Con eso, tu recomendación.",
   ].join("\n");
 
+  // Su manual de estilo: la fuente de Lola (lib/manual-guardado).
+  const manual = parsearManual(fila?.manual_md);
+  const coloresManual = manual ? coloresDelManual(manual as any) : [];
+  const prendaTxt = (p: { tipo: string; color?: string; rasgos?: string[] }) =>
+    [p.tipo, p.color, ...(p.rasgos ?? []).slice(0, 2)].filter(Boolean).join(" ");
+  const manualEnTexto = manual
+    ? [
+        "SU MANUAL (tu fuente; recomienda desde aquí):",
+        manual.texto.slice(0, 6000),
+        manual.paleta?.length ? `Paleta del manual: ${manual.paleta.map((c) => c.nombre).join(", ")}.` : "",
+        manual.evitar?.length ? `Colores que el manual dice evitar: ${manual.evitar.map((c) => c.nombre).join(", ")}.` : "",
+        manual.estilo?.length ? `Prendas de su estilo: ${manual.estilo.map(prendaTxt).join("; ")}.` : "",
+        manual.outfits?.length
+          ? `Outfits del manual: ${manual.outfits.map((o) => `${o.titulo} (${o.prendas.map(prendaTxt).join(" + ")})`).join("; ")}.`
+          : "",
+        manual.basicos?.length ? `Básicos: ${manual.basicos.map(prendaTxt).join("; ")}.` : "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "SU MANUAL: todavía no lo tiene (recomienda con su perfil).";
+
   const lineas = (titulo: string, items: string[]) =>
     items.length ? `${titulo}:\n${items.map((i) => `- ${i}`).join("\n")}` : `${titulo}: nada todavía.`;
   const texto = [
     `NOMBRE: ${datos.nombre ?? "no lo sabemos (no la llames por ningún nombre)"}`,
     `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}`,
+    manualEnTexto,
     paraRecomendar,
     `PERFIL Y GUSTOS:\n${expediente(datos) || "No ha llenado el formulario todavía."}`,
     perfilTecnicoEnTexto(tecnico),
@@ -384,7 +417,7 @@ export async function expedienteDeLola(
   ]
     .filter(Boolean)
     .join("\n\n");
-  return { texto, favoritas, fila, tecnico };
+  return { texto, favoritas, fila, tecnico, coloresManual };
 }
 
 const corto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -415,7 +448,7 @@ export async function conversarConLola(
 ): Promise<RespuestaLola> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("Falta ANTHROPIC_API_KEY");
-  const { texto, fila, tecnico } = await expedienteDeLola(userId, memoria);
+  const { texto, fila, tecnico, coloresManual } = await expedienteDeLola(userId, memoria);
 
   // La conversación empieza siempre con la clienta (lo pide la API). Lo
   // que Lola sugirió va en su mensaje, para que sepa de qué prendas hablan.
@@ -446,7 +479,8 @@ export async function conversarConLola(
       // para ese razonamiento + la auditoría + el mensaje (solo se paga lo
       // que use).
       max_tokens: 8000,
-      output_config: { effort: "medium" },
+      // Bajo: no tiene que pensar de más, revisa su manual y recomienda.
+      output_config: { effort: "low" },
       system: [
         { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
         { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
@@ -481,6 +515,7 @@ export async function conversarConLola(
   const problemas = [
     ...problemasDelOutfit(queCombina(), prendasDe(r), String(r.mensaje ?? "")),
     ...problemasDeEstilo(tecnico, prendasDe(r), ultimoDeElla),
+    ...problemasDelManual(coloresManual, prendasDe(r), ultimoDeElla),
   ];
   if (problemas.length > 0) {
     console.warn("[lola] outfit mal armado, responde de nuevo:", problemas.join("; "));
@@ -506,6 +541,7 @@ export async function conversarConLola(
     .filter((p: any) => !esAccesorio(p.tipo))
     .filter((p: any) => problemasDelOutfit(base, [p], "").length === 0)
     .filter((p: any) => problemasDeEstilo(tecnico, [p], ultimoDeElla).length === 0)
+    .filter((p: any) => problemasDelManual(coloresManual, [p], ultimoDeElla).length === 0)
     .filter((p: any) => !(cuidarEdad && MUY_CORTAS.test(`${p.tipo} ${p.porQue ?? ""}`)))
     .slice(0, MAX_PRENDAS)
     .map((p: any) => ({ tipo: corto(p.tipo, 60), color: corto(p.color, 40), porQue: corto(p.porQue, 200) }));

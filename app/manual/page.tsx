@@ -25,6 +25,7 @@ import { colorAHex } from "@/lib/color-swatch";
 import { comoSeLlama, useUsuario } from "@/lib/use-usuario";
 import { useAnotarUnaVez, anotarClicComercio } from "@/lib/use-evento";
 import BotonAvisame from "@/components/BotonAvisame";
+import type { PiezaTablero } from "@/lib/tablero-lola";
 
 // El manual de estilo: lo que da la membresía.
 //
@@ -74,14 +75,19 @@ function Contenido() {
   const [perfil, setPerfil] = useState<PerfilSilueta | null>(null);
   const [generando, setGenerando] = useState(false);
   const [descargando, setDescargando] = useState(false);
+  // Lo que aceptó con Lola: el último paso del manual (diciembre de 2026).
+  const [tablero, setTablero] = useState<PiezaTablero[]>([]);
   const { usuario } = useUsuario();
   const nombre = comoSeLlama(usuario);
 
   async function cargar() {
-    const [res, resPerfil] = await Promise.all([
+    const [res, resPerfil, resTablero] = await Promise.all([
       fetchConDispositivo("/api/manual"),
       fetchConDispositivo("/api/perfil"),
+      fetchConDispositivo("/api/asesora/tablero").catch(() => null),
     ]);
+    const jt = resTablero ? await resTablero.json().catch(() => null) : null;
+    setTablero(Array.isArray(jt?.tablero) ? jt.tablero : []);
     setEstado(await res.json());
     const jp = await resPerfil.json().catch(() => null);
     setPerfil(jp?.perfil ?? null);
@@ -134,6 +140,7 @@ function Contenido() {
         manual: estado.manual,
         perfilResumen: armarResumenPerfil(perfil),
         generadoEl: estado.generadoEl,
+        tablero,
       });
       const blob = new Blob([html], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -256,7 +263,7 @@ function Contenido() {
       <PasosDelManual
         paso={paso}
         onPaso={setPaso}
-        disponibles={[true, manual.outfits.length > 0, !!manual.version, basicos.length > 0]}
+        disponibles={[true, manual.outfits.length > 0, !!manual.version, basicos.length > 0, tablero.length > 0]}
       />
 
       {paso === 1 && (
@@ -328,11 +335,12 @@ function Contenido() {
       {paso === 2 && <SeccionOutfits outfits={manual.outfits} />}
       {paso === 3 && <SeccionFavoritas favoritas={manual.favoritas} viejo={!manual.version} />}
       {paso === 4 && <SeccionFondoDeArmario basicos={basicos} />}
+      {paso === 5 && <SeccionTablero tablero={tablero} />}
 
       <SiguientePaso
         paso={paso}
         onPaso={setPaso}
-        disponibles={[true, manual.outfits.length > 0, !!manual.version, basicos.length > 0]}
+        disponibles={[true, manual.outfits.length > 0, !!manual.version, basicos.length > 0, tablero.length > 0]}
       />
 
       <div className="text-center">
@@ -357,6 +365,7 @@ const PASOS = [
   "Outfits para momentos específicos",
   "Prendas favoritas (cómo combinar)",
   "Básicos de armario",
+  "Tu tablero con Lola",
 ];
 
 /** Parte el texto del manual por sus títulos (## ...). */
@@ -439,13 +448,14 @@ function Portada({
 }
 
 // Los cuatro pasos, cortos para que quepan como pestañas.
-const PASOS_CORTOS = ["Figura, color y estilo", "Outfits", "Tus prendas", "Básicos"];
+const PASOS_CORTOS = ["Figura, color y estilo", "Outfits", "Tus prendas", "Básicos", "Tablero con Lola"];
 
 const ICONOS_PASO: React.ReactNode[] = [
   <path key="1" d="M12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm-4 16 1.5-8h5L16 20M9.5 12 7 15m7.5-3L17 15" />,
   <path key="2" d="M9 4h6l1 4-2 1v11H10V9L8 8l1-4Z" />,
   <path key="3" d="M4 8.5 9 5h6l5 3.5-2.5 3-1.5-1V19H8v-8.5l-1.5 1L4 8.5Z" />,
   <path key="4" d="M5 7h14M5 12h14M5 17h9" />,
+  <path key="5" d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" />,
 ];
 
 /** Los pasos de la asesoría como pestañas: se ve uno a la vez. */
@@ -459,7 +469,7 @@ function PasosDelManual({
   disponibles: boolean[];
 }) {
   return (
-    <nav aria-label="Pasos del manual" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <nav aria-label="Pasos del manual" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
       {PASOS_CORTOS.map((nombre, i) => {
         if (!disponibles[i]) return null;
         const activo = paso === i + 1;
@@ -829,6 +839,32 @@ function SeccionFondoDeArmario({ basicos }: { basicos: PrendaClaveLista[] }) {
             </li>
           ))}
         </ol>
+      </div>
+    </Lamina>
+  );
+}
+
+/** Lo que escogió con Lola ("con esta sí"), con sus colores: el cierre del manual. */
+function SeccionTablero({ tablero }: { tablero: PiezaTablero[] }) {
+  if (tablero.length === 0) return null;
+  const colores = Array.from(new Set(tablero.map((p) => p.color).filter(Boolean)));
+  return (
+    <Lamina id="paso-5" paso={5} titulo="Tu tablero con Lola">
+      <p className="-mt-2 text-sm text-noche/60">Las prendas que escogiste con Lola, en las tiendas.</p>
+      {colores.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {colores.map((c) => (
+            <span key={c} className="flex items-center gap-1.5 rounded-full border border-rosa-100 px-3 py-1 text-xs text-noche/70">
+              <span className="h-3 w-3 rounded-full border border-noche/10" style={{ backgroundColor: colorAHex(c) }} aria-hidden />
+              {c}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <FotosDePrenda
+          fotos={tablero.map((p) => ({ titulo: p.titulo, imagen: p.imagen, url: p.url, precioCop: p.precioCop, precioAntesCop: null, tienda: p.tienda, dominio: "" }) as ProductoTienda)}
+        />
       </div>
     </Lamina>
   );

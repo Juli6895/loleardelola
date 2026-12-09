@@ -258,15 +258,43 @@ export default function AsesoraChat({
   const [conMembresia, setConMembresia] = useState<boolean | null>(null);
   // Lo que le falta del formulario para hablar con Lola (lib/requisitos-lola).
   const [falta, setFalta] = useState<Requisito[]>([]);
+  // Lola trabaja desde su manual de estilo. Si no lo tiene, se lo armamos
+  // antes de empezar (Juliana, diciembre de 2026). null: no se sabe aún.
+  const [tieneManual, setTieneManual] = useState<boolean | null>(null);
+  const [armandoManual, setArmandoManual] = useState<"no" | "armando" | "error">("no");
+  const [errorManual, setErrorManual] = useState("");
 
   const revisarFalta = useCallback(() => {
     fetchConDispositivo("/api/asesora")
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (j) setFalta(Array.isArray(j.falta) ? j.falta : []);
+        if (!j) return;
+        setFalta(Array.isArray(j.falta) ? j.falta : []);
+        if (typeof j.tieneManual === "boolean") setTieneManual(j.tieneManual);
       })
       .catch(() => {});
   }, []);
+
+  const armarManual = useCallback(async () => {
+    setArmandoManual("armando");
+    setErrorManual("");
+    try {
+      const res = await fetchConDispositivo("/api/manual", { method: "POST" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j?.manual) throw new Error(j?.error ?? "No pudimos armar tu manual. Intenta en un momento.");
+      setTieneManual(true);
+      setArmandoManual("no");
+      anotar("lola_manual_armado", {});
+    } catch (e) {
+      setErrorManual(e instanceof Error ? e.message : "No pudimos armar tu manual.");
+      setArmandoManual("error");
+    }
+  }, []);
+
+  // Con el perfil completo y sin manual: se arma solo, una vez.
+  useEffect(() => {
+    if (conMembresia && falta.length === 0 && tieneManual === false && armandoManual === "no") armarManual();
+  }, [conMembresia, falta.length, tieneManual, armandoManual, armarManual]);
   // Cuando guarda el formulario o responde la colorimetría, se revisa otra vez.
   const primeraVez = useRef(true);
   useEffect(() => {
@@ -314,6 +342,7 @@ export default function AsesoraChat({
         if (!j) return;
         setConMembresia(!!j.conMembresia);
         setFalta(Array.isArray(j.falta) ? j.falta : []);
+        if (typeof j.tieneManual === "boolean") setTieneManual(j.tieneManual);
         if (!j.conMembresia) {
           setAbierta(false);
           return;
@@ -370,6 +399,10 @@ export default function AsesoraChat({
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 402) setConMembresia(false);
+        if (res.status === 409 && j.destrabaCon === "manual") {
+          setTieneManual(false);
+          return;
+        }
         if (res.status === 409 && Array.isArray(j.falta)) {
           setFalta(j.falta);
           return;
@@ -431,6 +464,21 @@ export default function AsesoraChat({
 
   // "Con esta sí" / "con esta no" en una foto (otra vez lo mismo: se quita).
   function elegir(indice: number, prenda: number, titulo: string, eleccion: Eleccion) {
+    // Al tablero de su cuenta (se pega en su manual): "sí" la agrega;
+    // quitar el "sí" o marcar "no", la saca.
+    const p0 = mensajes[indice]?.prendas?.[prenda];
+    const producto = p0?.productos?.find((x) => x.titulo === titulo);
+    if (p0 && producto) {
+      const yaEraSi = p0.si?.includes(titulo) ?? false;
+      const accion = eleccion === "si" && !yaEraSi ? "si" : yaEraSi ? "quitar" : null;
+      if (accion) {
+        fetchConDispositivo("/api/asesora/tablero", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accion, pieza: { ...producto, tipo: p0.tipo, color: p0.color } }),
+        }).catch(() => {});
+      }
+    }
     setMensajes((actuales) => {
       const m = actuales[indice];
       const p = m?.prendas?.[prenda];
@@ -494,6 +542,35 @@ export default function AsesoraChat({
         >
           Activar con membresía
         </Link>
+      </div>
+    );
+  }
+
+  if (falta.length === 0 && tieneManual === false) {
+    return (
+      <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-start sm:p-8">
+        <FotoLola tamano="h-14 w-14" letra="text-2xl" />
+        <div className="flex-1">
+          <p className="font-display text-xl text-noche">Lola está armando tu manual de estilo</p>
+          <p className="mt-1 text-sm text-noche/70">
+            Antes de asesorarte, Lola arma tu manual con tu silueta, tu paleta y tu estilo: todo lo que te
+            recomiende sale de ahí. Toma unos segundos.
+          </p>
+          {armandoManual === "error" ? (
+            <div className="mt-3">
+              <p className="text-sm text-red-600">{errorManual}</p>
+              <button
+                type="button"
+                onClick={armarManual}
+                className="mt-2 rounded-full bg-noche px-5 py-2 text-sm font-medium text-white transition hover:bg-rosa-500"
+              >
+                Intentar de nuevo
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 animate-pulse text-sm text-rosa-600">Armando tu manual…</p>
+          )}
+        </div>
       </div>
     );
   }

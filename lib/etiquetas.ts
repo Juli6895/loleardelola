@@ -31,6 +31,8 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "aviso_lola_visto", cuando: "Con cuenta, le sale el aviso que sugiere hablar con Lola (props.conMembresia)" },
       { evento: "lola_tablero", cuando: "Abre \"Ver mi tablero\" en la conversación con Lola (props.prendas)" },
       { evento: "lola_calificacion", cuando: "Califica su asesoría con Lola (props.estrellas, props.observacion)" },
+      { evento: "lola_manual_armado", cuando: "Lola le armó el manual antes de empezar (no lo tenía)" },
+      { evento: "lola_tablero_guardado", cuando: "Aceptó una prenda con \"con esta sí\" y quedó en el tablero de su manual" },
       { evento: "lola_eleccion", cuando: "Marca \"con esta sí\" o \"con esta no\" en una foto que sugirió Lola (props.eleccion)" },
       { evento: "aviso_lola_clic", cuando: "Toca \"Hablar con Lola\" en ese aviso (props.conMembresia)" },
       { evento: "colorimetria_gratis", cuando: "Responde las tres preguntas de la colorimetría gratis (props.subtono)" },

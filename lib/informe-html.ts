@@ -4,6 +4,7 @@ import { svgSiluetas } from "./manual-figuras";
 import { CABELLO_HEX, PIEL_HEX } from "./manual-colores";
 import type { ProductoTienda } from "./catalogo-tiendas";
 import { colorAHex } from "./color-swatch";
+import type { PiezaTablero } from "./tablero-lola";
 
 // =====================================================================
 // El manual, como página HTML descargable
@@ -108,6 +109,7 @@ const PASOS = [
   "Outfits para momentos específicos",
   "Prendas favoritas (cómo combinar)",
   "Básicos de armario",
+  "Tu tablero con Lola",
 ];
 
 /** Parte el texto del manual por sus títulos (## ...). */
@@ -144,8 +146,11 @@ export function construirInformeHtml(datos: {
   manual: ManualListo;
   perfilResumen: ResumenPerfil;
   generadoEl: string | null;
+  // Lo que aceptó con Lola ("con esta sí"): el cierre del manual.
+  tablero?: PiezaTablero[];
 }): string {
   const { nombre, manual, perfilResumen: perfil, generadoEl } = datos;
+  const tablero = datos.tablero ?? [];
   const textos = secciones(manual.texto);
   const basicos = manual.basicos ?? manual.prendasClave ?? [];
 
@@ -260,6 +265,17 @@ export function construirInformeHtml(datos: {
       )
     : "";
 
+  const tableroHtml = tablero.length
+    ? lamina(
+        "Tu tablero con Lola",
+        `<p>Las prendas que escogiste con Lola, en las tiendas.</p>
+        <div class="grid-4">${tablero
+          .map((p) => tarjetaProducto({ titulo: p.titulo, imagen: p.imagen, url: p.url, precioCop: p.precioCop, tienda: p.tienda } as ProductoTienda))
+          .join("")}</div>`,
+        5
+      )
+    : "";
+
   return `<!doctype html>
 <html lang="es-CO">
 <head>
@@ -359,6 +375,7 @@ export function construirInformeHtml(datos: {
     ${outfits}
     ${favoritas}
     ${fondo}
+    ${tableroHtml}
     <footer>
       <p>Hecho con LoleardLola · las fotos y precios son de cada tienda, no nuestros.</p>
     </footer>

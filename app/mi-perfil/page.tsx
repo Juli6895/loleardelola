@@ -611,7 +611,7 @@ export default function MiPerfilPage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-rosa-100 bg-white p-6 shadow-sm sm:p-8">
+      <div id="personalidad" className="scroll-mt-24 rounded-2xl border border-rosa-100 bg-white p-6 shadow-sm sm:p-8">
         <h2 className="font-display text-2xl text-noche">
           ¿Cuál es tu personalidad de estilo?
         </h2>

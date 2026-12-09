@@ -3,8 +3,8 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { usuarioActual } from "@/lib/sesion";
 import { revisarCupo } from "@/lib/limites";
 import { contextoDe, registrar } from "@/lib/eventos";
-import { esAccesorio } from "@/lib/catalogo-tiendas";
 import { gustosDe } from "@/lib/gustos";
+import { parsearManual } from "@/lib/manual-guardado";
 import {
   adjuntarFotos,
   COLUMNAS_PERFIL,
@@ -52,32 +52,6 @@ async function prendasFavoritas(userId: string): Promise<PrendaDelClosetManual[]
 // — se buscan una sola vez, al generar, y solo queda lo que sí existe
 // en el catálogo real. La página no vuelve a preguntarle nada a
 // /api/catalogo.
-
-/**
- * Los manuales armados antes de diciembre de 2026 pueden traer bolsos o
- * joyería: ya no se muestran (pedido de Juliana).
- */
-function sinAccesorios(m: ManualListo): ManualListo {
-  const ropa = <T extends { tipo: string }>(l: T[] | undefined) => (l ?? []).filter((p) => !esAccesorio(p.tipo));
-  return {
-    ...m,
-    outfits: (m.outfits ?? []).map((o) => ({ ...o, prendas: ropa(o.prendas) })).filter((o) => o.prendas.length > 0),
-    estilo: ropa(m.estilo),
-    basicos: ropa(m.basicos),
-  };
-}
-
-/** Lee manual_md como el objeto estructurado. null si no hay o está mal. */
-function parsearManual(manualMd: string | null): ManualListo | null {
-  if (!manualMd) return null;
-  try {
-    const obj = JSON.parse(manualMd);
-    if (obj && typeof obj.texto === "string") return sinAccesorios(obj as ManualListo);
-    return null;
-  } catch {
-    return null;
-  }
-}
 
 /** Las marcas favoritas de la cuenta y cuándo se cambiaron por última vez. */
 async function marcasDe(userId: string): Promise<{ lista: string[]; cambiaronEl: string | null }> {

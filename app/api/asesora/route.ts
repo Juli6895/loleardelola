@@ -17,6 +17,7 @@ import {
   type PrendaPropuesta,
 } from "@/lib/asesora";
 import { COLUMNAS_REQUISITOS, faltaParaLola } from "@/lib/requisitos-lola";
+import { parsearManual } from "@/lib/manual-guardado";
 
 // Lola corre en Opus 5.5 (piensa antes de responder) y a veces responde
 // dos veces (si la primera choca con las reglas): necesita más tiempo.
@@ -87,10 +88,18 @@ function prendasLimpias(v: unknown): PrendaPropuesta[] | undefined {
   return r.length ? r : undefined;
 }
 
-/** Lo que le falta del formulario para hablar con Lola (lib/requisitos-lola). */
+/**
+ * Lo que le falta para hablar con Lola: el formulario (lib/requisitos-lola)
+ * y su manual de estilo, que es de donde Lola trabaja (si no lo tiene, la
+ * pantalla se lo arma antes de empezar).
+ */
 async function faltaDe(userId: string) {
-  const { data } = await supabaseAdmin().from("users").select(COLUMNAS_REQUISITOS).eq("id", userId).single();
-  return faltaParaLola(data);
+  const { data } = await supabaseAdmin()
+    .from("users")
+    .select(`${COLUMNAS_REQUISITOS}, manual_md`)
+    .eq("id", userId)
+    .single();
+  return { falta: faltaParaLola(data), tieneManual: !!parsearManual((data as any)?.manual_md) };
 }
 
 const tieneMembresia = (u: { plan?: string | null; email?: string | null }) =>
@@ -173,8 +182,8 @@ export async function GET(req: Request) {
   if (!usuario) return NextResponse.json({ mensajes: [], conMembresia: false });
   const conMembresia = tieneMembresia(usuario);
   if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia });
-  const [m, falta] = await Promise.all([leerMemoria(usuario.id), faltaDe(usuario.id)]);
-  return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia, falta });
+  const [m, { falta, tieneManual }] = await Promise.all([leerMemoria(usuario.id), faltaDe(usuario.id)]);
+  return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia, falta, tieneManual });
 }
 
 export async function POST(req: Request) {
@@ -208,7 +217,7 @@ export async function POST(req: Request) {
   }
 
   // Antes de hablar con Lola, el formulario del perfil (Juliana, dic. 2026).
-  const falta = await faltaDe(usuario.id);
+  const { falta, tieneManual } = await faltaDe(usuario.id);
   if (falta.length > 0) {
     return NextResponse.json(
       {
@@ -216,6 +225,13 @@ export async function POST(req: Request) {
         destrabaCon: "perfil",
         falta,
       },
+      { status: 409 }
+    );
+  }
+  // Lola trabaja desde su manual: sin manual no empieza.
+  if (!tieneManual) {
+    return NextResponse.json(
+      { error: "Antes de hablar con Lola armamos tu manual de estilo.", destrabaCon: "manual", falta: [] },
       { status: 409 }
     );
   }

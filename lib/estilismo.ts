@@ -15,6 +15,7 @@ import { ESTACIONES, inferirEstacion, type Estacion } from "./image-consulting/c
 import { SILUETAS, inferirSiluetaPorMedidas, type Silueta } from "./image-consulting/morfologia";
 import { TENDENCIAS } from "./tendencias";
 import { rolDePrenda } from "./estructura-outfit";
+import { coincideColor } from "./color-swatch";
 
 /** Lo que va cerca de la cara: ahí manda la colorimetría. */
 const CERCA_DE_LA_CARA = new Set(["arriba", "capa", "completa"]);
@@ -131,6 +132,56 @@ export function problemasDeEstilo(
     const corte = cortes ? `${s.tipo}`.match(cortes)?.[0] : undefined;
     if (corte && !pidio.includes(corte.toLowerCase())) {
       problemas.push(`"${s.tipo}" no le favorece a su silueta ${SILUETAS[p.silueta!].label} (${corte})`);
+    }
+  }
+  return problemas;
+}
+
+// ---------------------------------------------------------------------
+// El manual como límite (Juliana, diciembre de 2026: "que se alimente del
+// manual... así tiene un limitante"). Lola recomienda desde el manual de
+// la clienta; lo que se sale de sus colores no se muestra.
+// ---------------------------------------------------------------------
+
+/** Neutros que siempre caben (los de su lista a evitar los frena la regla 1). */
+const NEUTROS = ["blanco", "crudo", "marfil", "beige", "arena", "camel", "nude", "gris", "negro", "azul oscuro", "azul marino", "azul jean", "denim"];
+
+type ManualParaLola = {
+  paleta?: Array<{ nombre: string }>;
+  estilo?: Array<{ color?: string }>;
+  basicos?: Array<{ color?: string }>;
+  outfits?: Array<{ prendas?: Array<{ color?: string }> }>;
+};
+
+/** Los colores que salen del manual: su paleta, sus prendas y los neutros. */
+export function coloresDelManual(m: ManualParaLola): string[] {
+  const prendas = [...(m.estilo ?? []), ...(m.basicos ?? []), ...(m.outfits ?? []).flatMap((o) => o.prendas ?? [])];
+  return Array.from(
+    new Set(
+      [...(m.paleta ?? []).map((c) => c.nombre), ...prendas.map((p) => p.color ?? ""), ...NEUTROS]
+        .map((c) => c.toLowerCase().trim())
+        .filter(Boolean)
+    )
+  );
+}
+
+/** Lo que Lola propone en un color que no sale del manual (salvo que ella lo pidió). */
+export function problemasDelManual(
+  permitidos: string[],
+  sugeridas: Array<{ tipo: string; color?: string }>,
+  loQuePidio: string
+): string[] {
+  if (permitidos.length === 0) return [];
+  const pidio = loQuePidio.toLowerCase();
+  const problemas: string[] = [];
+  for (const s of sugeridas) {
+    const color = (s.color ?? "").toLowerCase().trim();
+    if (!color || pidio.includes(color)) continue;
+    const enElManual = permitidos.some((p) => coincideColor(color, p) !== "no");
+    if (!enElManual) {
+      problemas.push(
+        `"${s.tipo} ${s.color}": ese color no está en su manual. Usa uno de su manual: ${permitidos.slice(0, 12).join(", ")}`
+      );
     }
   }
   return problemas;

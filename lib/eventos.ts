@@ -141,6 +141,8 @@ export const EVENTOS = [
   "aviso_lola_clic",
   "lola_tablero",
   "lola_calificacion",
+  "lola_manual_armado",
+  "lola_tablero_guardado",
   "lola_eleccion",
   // La colorimetría gratis de Mi perfil (components/ColorimetriaGratis).
   "colorimetria_gratis",

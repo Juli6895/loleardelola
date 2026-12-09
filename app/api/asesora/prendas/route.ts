@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { resolverUserId } from "@/lib/sesion";
 import { buscarConFavoritasPrimero, esAccesorio } from "@/lib/catalogo-tiendas";
+import { coincideColor } from "@/lib/color-swatch";
 
 // GET /api/asesora/prendas?tipo=blazer&color=beige
 //   → { productos }: todas las prendas reales que se encuentren en las
@@ -66,10 +67,23 @@ export async function GET(req: Request) {
     const [delColor, todas] = await Promise.all([color ? buscar(t, color) : Promise.resolve([]), buscar(t, null)]);
     const vistas = new Set<string>();
     const unicas = [...delColor, ...todas].filter((x) => !vistas.has(x.url) && !!vistas.add(x.url));
-    // Las del color primero; dentro de cada grupo, una tienda a la vez
-    // (si no, la tienda con más prendas llena todo el principio).
-    const n = delColor.length;
-    productos = [...alternarTiendas(unicas.slice(0, n)), ...alternarTiendas(unicas.slice(n))];
+    // Que la foto sea del color que propuso Lola (si no, parece que Lola
+    // se equivocó): primero las que lo dicen en el nombre, después las que
+    // no dicen color, y las que dicen OTRO color no salen (salvo que no
+    // haya casi nada más). Dentro de cada grupo, una tienda a la vez (si
+    // no, la tienda con más prendas llena todo el principio).
+    if (color) {
+      const si = unicas.filter((x) => coincideColor(x.titulo, color) === "si");
+      const sinColor = unicas.filter((x) => coincideColor(x.titulo, color) === "no_dice");
+      const otro = unicas.filter((x) => coincideColor(x.titulo, color) === "no");
+      productos = [
+        ...alternarTiendas(si),
+        ...alternarTiendas(sinColor),
+        ...(si.length + sinColor.length < 3 ? alternarTiendas(otro) : []),
+      ];
+    } else {
+      productos = alternarTiendas(unicas);
+    }
     if (productos.length > 0) break;
   }
   return NextResponse.json({ productos: productos.slice(0, MAXIMO) });

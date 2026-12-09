@@ -69,3 +69,51 @@ export function colorAHex(nombre: string): string {
   }
   return "#a3a3a3";
 }
+
+// Colores que son el mismo para quien busca ("vino" es vinotinto).
+const FAMILIAS: string[][] = [
+  ["vinotinto", "vino", "borgoña", "burdeos", "granate"],
+  ["café", "marrón", "chocolate"],
+  ["beige", "arena", "crudo", "marfil", "crema", "hueso"],
+  ["verde oliva", "verde olivo", "oliva", "olivo", "caqui", "khaki"],
+  ["rosa", "rosado", "rosa palo", "rosa viejo", "rosa empolvado"],
+  ["azul oscuro", "azul marino", "navy", "azul rey"],
+  ["azul jean", "azul denim", "denim", "azul medio"],
+  ["gris", "gris perla", "gris oscuro"],
+  ["dorado", "oro"],
+  ["plateado", "plata"],
+  ["amarillo", "mostaza"],
+  ["morado", "lila", "lavanda", "violeta"],
+];
+const familia = (c: string) => FAMILIAS.find((f) => f.some((x) => c.includes(x))) ?? [c];
+
+/** "blusa blanca", "faldas negras" → "blanco", "negro" (como en el vocabulario). */
+const enMasculino = (t: string) =>
+  t.toLowerCase().replace(/(blanc|negr|roj|amarill|morad|rosad|dorad|platead|oscur|clar)(a|as|os)(?![a-záéíóúñ])/g, "$1o");
+
+/** Los colores (del vocabulario de la app) que dice el nombre de una prenda. */
+export function coloresDelTitulo(titulo: string): string[] {
+  const t = ` ${enMasculino(titulo)} `;
+  const claves = [...Object.keys(COLOR_HEX), ...FAMILIAS.flat()].sort((a, b) => b.length - a.length);
+  const hallados: string[] = [];
+  let resto = t;
+  for (const c of claves) {
+    const re = new RegExp(`[^a-záéíóúñ]${c}[^a-záéíóúñ]`);
+    if (re.test(resto)) {
+      hallados.push(c);
+      resto = resto.replace(re, " ");
+    }
+  }
+  return hallados;
+}
+
+/**
+ * ¿La prenda es del color pedido? "si": lo dice el nombre; "no": el nombre
+ * dice OTRO color; "no_dice": el nombre no dice color.
+ */
+export function coincideColor(titulo: string, pedido: string): "si" | "no" | "no_dice" {
+  const colores = coloresDelTitulo(titulo);
+  if (colores.length === 0) return "no_dice";
+  const buscado = familia(enMasculino(pedido).trim());
+  return colores.some((c) => buscado.some((b) => c.includes(b) || b.includes(c))) ? "si" : "no";
+}

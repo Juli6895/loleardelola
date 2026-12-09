@@ -3,13 +3,12 @@ import { supabaseAdmin } from "./supabase";
 import { anotarConsumo } from "./costos";
 import { gustosDe } from "./gustos";
 import { votosDe } from "./estilo-propio";
-import { tendenciasParaElManual } from "./tendencias";
 import { esAccesorio, type ProductoTienda } from "./catalogo-tiendas";
 import { COLUMNAS_PERFIL, datosDesdeFila, expediente, loQueFalta } from "./manual-estilo";
 import { PROYECCIONES, type Proyeccion } from "./image-consulting/proyeccion";
 import { PERSONALIDADES, type Personalidad } from "./image-consulting/personalidad";
 import { prendaQueCombina, problemasDelOutfit } from "./estructura-outfit";
-import { ESTACIONES, inferirEstacion, type Estacion } from "./image-consulting/colorimetria";
+import { perfilTecnico, perfilTecnicoEnTexto, problemasDeEstilo, tendenciasParaElla, type PerfilTecnico } from "./estilismo";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
 // =====================================================================
@@ -122,6 +121,8 @@ PREGUNTA MUCHO, NO SUPONGAS:
 
 EL PRIMER MENSAJE: saluda (si te acuerdas de algo de ella, menciónalo), dile en 1 o 2 frases algo concreto que ves de su estilo según el expediente, y haz UNA pregunta para empezar a conocer qué necesita hoy. No sugieras prendas todavía, salvo que ya sepas para qué las quiere.
 
+ORDEN DE PRIORIDAD (innegociable), cuando las cosas chocan: 1° su COLORIMETRÍA (lo que va cerca de la cara, de su paleta), 2° su SILUETA (cortes que le favorecen), 3° lo que QUIERE PROYECTAR, 4° TENDENCIAS y marcas. La tendencia es el toque final, nunca el punto de partida: si una tendencia no va con su color o su cuerpo, adáptala (abajo, en zapatos o en un accesorio) o no la uses. Antes de escribir, llena "auditoria" revisando cada prenda contra este orden; si algo falla en 1 o 2, cámbialo.
+
 POCAS SUGERENCIAS, BIEN ELEGIDAS:
 - Como máximo 2 prendas por mensaje, y solo cuando ya sabes para qué son. Mejor una prenda que le sirva de verdad que tres al azar.
 - Según su EDAD: desde los 30 años no sugieras blusas o tops muy cortos (crop top, ombliguera), minifaldas muy cortas, shorts muy cortos, transparencias fuertes ni escotes muy pronunciados, a menos que ella lo pida. Si no sabes su edad, pregúntala antes de sugerir algo así. A cualquier edad: elegancia y calidad, no disfraz.
@@ -183,6 +184,11 @@ const HERRAMIENTA: Anthropic.Tool = {
   input_schema: {
     type: "object",
     properties: {
+      auditoria: {
+        type: "string",
+        description:
+          "INTERNA, ella no la ve, y va PRIMERO: para cada prenda que vas a sugerir, en una línea: 1) ¿el color va cerca de la cara y es de su paleta? 2) ¿el corte le favorece a su silueta? 3) ¿proyecta lo que ella quiere? 4) ¿qué tendencia o gusto suyo usa? Si 1 o 2 es NO, cámbiala ANTES de escribir el mensaje. Corta: máximo 4 líneas de 20 palabras.",
+      },
       mensaje: { type: "string", description: "Lo que Lola le dice ahora." },
       opciones: { type: "array", items: { type: "string" }, description: "Respuestas rápidas (0 a 4)." },
       prendas: {
@@ -229,7 +235,7 @@ const HERRAMIENTA: Anthropic.Tool = {
         description: "Lo nuevo que aprendiste de ella en este mensaje (frases cortas).",
       },
     },
-    required: ["mensaje", "opciones", "prendas", "datos", "hilo", "aprendi"],
+    required: ["auditoria", "mensaje", "opciones", "prendas", "datos", "hilo", "aprendi"],
   },
 };
 
@@ -266,7 +272,7 @@ export type Memoria = { notas: string[]; hilo: Hilo };
 export async function expedienteDeLola(
   userId: string,
   memoria: Memoria = { notas: [], hilo: {} }
-): Promise<{ texto: string; favoritas: string[]; fila: any }> {
+): Promise<{ texto: string; favoritas: string[]; fila: any; tecnico: PerfilTecnico }> {
   const sb = supabaseAdmin();
   const [fila, gustos, votos, closet, outfits, busquedas] = await Promise.all([
     sb
@@ -308,11 +314,8 @@ export async function expedienteDeLola(
     ? (fila.marcas_favoritas as unknown[]).filter((d): d is string => typeof d === "string")
     : [];
 
-  // Su paleta: la estación guardada, o la que sale del subtono y el contraste.
-  const estacion: Estacion | null =
-    (fila?.estacion as Estacion | null) ??
-    (fila?.subtono && fila?.contraste ? inferirEstacion(fila.subtono, fila.contraste) : null);
-  const paleta = estacion ? ESTACIONES[estacion] : null;
+  // Su paleta y su silueta, ya resueltas (lib/estilismo.ts).
+  const tecnico = perfilTecnico(fila);
 
   const lineas = (titulo: string, items: string[]) =>
     items.length ? `${titulo}:\n${items.map((i) => `- ${i}`).join("\n")}` : `${titulo}: nada todavía.`;
@@ -320,9 +323,7 @@ export async function expedienteDeLola(
     `NOMBRE: ${datos.nombre ?? "no lo sabemos (no la llames por ningún nombre)"}`,
     `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}`,
     `PERFIL Y GUSTOS:\n${expediente(datos) || "No ha llenado el formulario todavía."}`,
-    paleta
-      ? `SU PALETA (colorimetría, estación ${paleta.label}): le favorecen ${paleta.paletaRecomendada.join(", ")}. Mejor lejos de la cara: ${paleta.coloresEvitar.join(", ")}.`
-      : "SU PALETA: no la sabemos todavía (falta su subtono: venas y joyería dorada o plateada).",
+    perfilTecnicoEnTexto(tecnico),
     `LO QUE FALTA DEL PERFIL: ${falta.length ? falta.join("; ") : "nada, está completo"}`,
     lineas("LO QUE YA SABES DE ELLA (de conversaciones anteriores)", memoria.notas),
     `EL HILO: prenda base: ${memoria.hilo.base || "ninguna todavía"}; última prenda de la que hablaron: ${memoria.hilo.ultima || "ninguna todavía"}.`,
@@ -339,11 +340,11 @@ export async function expedienteDeLola(
       busquedas.map((s: any) => (Array.isArray(s.search_terms) ? s.search_terms.slice(0, 6).join(", ") : "")).filter(Boolean)
     ),
     `SUS MARCAS FAVORITAS: ${favoritas.length ? favoritas.join(", ") : "no ha escogido"}`,
-    `TENDENCIAS (contexto, no obligación):\n${tendenciasParaElManual()}`,
+    `TENDENCIAS, YA CRUZADAS CON SU COLOR Y SU SILUETA (contexto, no obligación):\n${tendenciasParaElla(tecnico)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
-  return { texto, favoritas, fila };
+  return { texto, favoritas, fila, tecnico };
 }
 
 const corto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -374,7 +375,7 @@ export async function conversarConLola(
 ): Promise<RespuestaLola> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("Falta ANTHROPIC_API_KEY");
-  const { texto, fila } = await expedienteDeLola(userId, memoria);
+  const { texto, fila, tecnico } = await expedienteDeLola(userId, memoria);
 
   // La conversación empieza siempre con la clienta (lo pide la API). Lo
   // que Lola sugirió va en su mensaje, para que sepa de qué prendas hablan.
@@ -400,7 +401,8 @@ export async function conversarConLola(
   const pedir = async (conversacion: Anthropic.MessageParam[]) => {
     const response = await client.messages.create({
       model: MODELO_LOLA,
-      max_tokens: 1000,
+      // Con espacio para la auditoría interna, que va antes del mensaje.
+      max_tokens: 1800,
       system: [
         { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
         { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
@@ -423,7 +425,11 @@ export async function conversarConLola(
   // prenda del mismo lugar en el cuerpo (una falda con un jean), se le
   // pide UNA vez que responda de nuevo, diciéndole qué estuvo mal.
   const queCombina = () => prendaQueCombina(ultimoDeElla, corto(r.hilo?.base, 80) || memoria.hilo.base);
-  const problemas = problemasDelOutfit(queCombina(), prendasDe(r), String(r.mensaje ?? ""));
+  // Y la de estilo (lib/estilismo): color cerca de la cara y cortes.
+  const problemas = [
+    ...problemasDelOutfit(queCombina(), prendasDe(r), String(r.mensaje ?? "")),
+    ...problemasDeEstilo(tecnico, prendasDe(r), ultimoDeElla),
+  ];
   if (problemas.length > 0) {
     console.warn("[lola] outfit mal armado, responde de nuevo:", problemas.join("; "));
     const corregida = historia.map((m) => ({ ...m }));
@@ -447,6 +453,7 @@ export async function conversarConLola(
   const propuestas = prendasDe(r)
     .filter((p: any) => !esAccesorio(p.tipo))
     .filter((p: any) => problemasDelOutfit(base, [p], "").length === 0)
+    .filter((p: any) => problemasDeEstilo(tecnico, [p], ultimoDeElla).length === 0)
     .filter((p: any) => !(cuidarEdad && MUY_CORTAS.test(`${p.tipo} ${p.porQue ?? ""}`)))
     .slice(0, MAX_PRENDAS)
     .map((p: any) => ({ tipo: corto(p.tipo, 60), color: corto(p.color, 40), porQue: corto(p.porQue, 200) }));

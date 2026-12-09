@@ -88,7 +88,7 @@ export const MODELO_ACTUAL: Partial<Record<ServicioIA, string>> = {
   personalidad_foto: "claude-haiku-5-5",
   personalidad_referencia: "claude-haiku-5-5",
   manual: "claude-sonnet-5",
-  asesora: "claude-opus-5-5",
+  asesora: "claude-haiku-5-5",
   busqueda_respaldo: "google-vision",
 };
 

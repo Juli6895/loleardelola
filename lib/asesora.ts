@@ -51,7 +51,8 @@ import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 // Solo con membresía (pedido de Juliana, diciembre de 2026).
 // =====================================================================
 
-export const MODELO_LOLA = "claude-opus-5-5";
+// Haiku 5.5: Juliana no quiere Opus para Lola (diciembre de 2026).
+export const MODELO_LOLA = "claude-haiku-5-5";
 // Tope de mensajes de una conversación (de las dos).
 export const MAX_MENSAJES = 60;
 // Respuestas de Lola al día por persona.
@@ -474,21 +475,14 @@ export async function conversarConLola(
   const pedir = async (conversacion: Anthropic.MessageParam[]) => {
     const response = await client.messages.create({
       model: MODELO_LOLA,
-      // Opus 5.5 piensa antes de responder (siempre: no se puede apagar).
-      // Con "medium" razona su perfil sin demorarse de más; el espacio es
-      // para ese razonamiento + la auditoría + el mensaje (solo se paga lo
-      // que use).
-      max_tokens: 8000,
-      // Bajo: no tiene que pensar de más, revisa su manual y recomienda.
-      output_config: { effort: "low" },
+      // Espacio para la auditoría interna + el mensaje (solo se paga lo que use).
+      max_tokens: 3000,
       system: [
         { type: "text", text: SISTEMA, cache_control: { type: "ephemeral" } },
         { type: "text", text: `EXPEDIENTE DE LA CLIENTA\n\n${texto}` },
       ],
       tools: [HERRAMIENTA],
-      // Opus 5.5 no acepta obligar la herramienta: se le pide en el prompt
-      // y, si igual responde en texto, ese texto es el mensaje.
-      tool_choice: { type: "auto" },
+      tool_choice: { type: "tool", name: "responder" },
       messages: conversacion,
     });
     anotarConsumo("asesora", MODELO_LOLA, response.usage, userId);

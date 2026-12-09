@@ -19,7 +19,7 @@ import {
 import { COLUMNAS_REQUISITOS, faltaParaLola } from "@/lib/requisitos-lola";
 import { parsearManual } from "@/lib/manual-guardado";
 
-// Lola corre en Opus 5.5 (piensa antes de responder) y a veces responde
+// Lola lee el expediente con su manual y a veces responde
 // dos veces (si la primera choca con las reglas): necesita más tiempo.
 export const maxDuration = 120;
 

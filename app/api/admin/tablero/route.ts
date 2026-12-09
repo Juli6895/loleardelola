@@ -909,8 +909,31 @@ export async function GET(req: Request) {
     })
     .sort((a, b) => b.desde.localeCompare(a.desde));
 
+  // ---------------------------------- cómo califican la asesoría de Lola
+  const notas = eventos.filter((e) => e.nombre === "lola_calificacion" && Number(e.props?.estrellas) >= 1);
+  const calificacionesLola = {
+    total: notas.length,
+    promedio: notas.length
+      ? Math.round((notas.reduce((s, e) => s + Number(e.props!.estrellas), 0) / notas.length) * 10) / 10
+      : null,
+    porEstrellas: [5, 4, 3, 2, 1].map((n) => ({
+      estrellas: n,
+      cuantas: notas.filter((e) => Number(e.props!.estrellas) === n).length,
+    })),
+    ultimas: notas
+      .slice(-40)
+      .reverse()
+      .map((e) => ({
+        fecha: e.created_at,
+        estrellas: Number(e.props!.estrellas),
+        observacion: typeof e.props?.observacion === "string" ? e.props.observacion : "",
+        quien: quien(e),
+      })),
+  };
+
   return NextResponse.json({
     desde: todos[0]?.created_at ?? null,
+    calificacionesLola,
     resumen: {
       personas: personasCon(null),
       ...usoDeLaApp(),

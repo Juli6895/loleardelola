@@ -58,17 +58,27 @@ async function guardarMemoria(userId: string, conversacion: Mensaje[], hilo: Hil
   if (error && !SIN_TABLA(error)) console.error("[api/asesora] guardar memoria", error);
 }
 
+/** Los títulos de las fotos que marcó "sí" o "no" (pocos y cortos). */
+const titulos = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 6).map((t) => t.trim().slice(0, 100)) : [];
+
 /** Solo lo que hace falta guardar de cada prenda (las fotos se buscan de nuevo). */
 function prendasLimpias(v: unknown): PrendaPropuesta[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const r = v
     .filter((p: any) => typeof p?.tipo === "string" && p.tipo.trim())
     .slice(0, 4)
-    .map((p: any) => ({
-      tipo: String(p.tipo).slice(0, 60),
-      color: typeof p.color === "string" ? p.color.slice(0, 40) : "",
-      porQue: typeof p.porQue === "string" ? p.porQue.slice(0, 300) : "",
-    }));
+    .map((p: any) => {
+      const si = titulos(p.si);
+      const no = titulos(p.no);
+      return {
+        tipo: String(p.tipo).slice(0, 60),
+        color: typeof p.color === "string" ? p.color.slice(0, 40) : "",
+        porQue: typeof p.porQue === "string" ? p.porQue.slice(0, 300) : "",
+        ...(si.length ? { si } : {}),
+        ...(no.length ? { no } : {}),
+      };
+    });
   return r.length ? r : undefined;
 }
 
@@ -153,7 +163,7 @@ export async function GET(req: Request) {
   const conMembresia = tieneMembresia(usuario);
   if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia });
   const m = await leerMemoria(usuario.id);
-  return NextResponse.json({ mensajes: m.conversacion, conMembresia });
+  return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia });
 }
 
 export async function POST(req: Request) {
@@ -204,7 +214,7 @@ export async function POST(req: Request) {
       { rol: "lola" as const, texto: r.mensaje, ...(prendas ? { prendas } : {}) },
     ].slice(-MAX_MENSAJES);
     await guardarMemoria(usuario.id, conversacion, r.hilo, juntarNotas(memoria.notas, r.aprendi));
-    return NextResponse.json({ mensaje: r.mensaje, opciones: r.opciones, prendas: r.prendas, perfil, conMembresia });
+    return NextResponse.json({ mensaje: r.mensaje, opciones: r.opciones, prendas: r.prendas, hilo: r.hilo, perfil, conMembresia });
   } catch (e) {
     console.error("[api/asesora]", e);
     registrar("asesora_error", contextoDe(req, usuario.id), { motivo: String((e as Error)?.message ?? e).slice(0, 120) });

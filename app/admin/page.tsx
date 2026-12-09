@@ -58,6 +58,12 @@ type Datos = {
   embudo: Array<{ paso: string; personas: number }>;
   etiquetas: Array<{ etapa: string; etiquetas: Array<{ evento: string; cuando: string; veces: number; personas: number }> }>;
   secciones: Array<{ seccion: string; visitas: number; personas: number; minutosPromedio: number }>;
+  calificacionesLola?: {
+    total: number;
+    promedio: number | null;
+    porEstrellas: Array<{ estrellas: number; cuantas: number }>;
+    ultimas: Array<{ fecha: string; estrellas: number; observacion: string; quien: string }>;
+  };
   errores: Array<{
     clave: string;
     servicio: string;
@@ -267,6 +273,9 @@ export default function AdminPage() {
         )}
       </Seccion>
 
+      {/* ---- Calificaciones de Lola ---- */}
+      {datos.calificacionesLola && <SeccionCalificacionesLola datos={datos.calificacionesLola} />}
+
       {/* ---- Clics ---- */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Seccion titulo="Comercios con más clics" nota="Clics que llevaron a alguien a la página de la tienda.">
@@ -334,6 +343,43 @@ export default function AdminPage() {
         </Seccion>
       )}
     </div>
+  );
+}
+
+function SeccionCalificacionesLola({ datos }: { datos: NonNullable<Datos["calificacionesLola"]> }) {
+  const estrellas = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+  return (
+    <Seccion
+      titulo="Cómo califican a Lola"
+      nota="Las clientas califican su asesoría con Lola (de 1 a 5 estrellas) y, si quieren, dejan observaciones."
+    >
+      {datos.total === 0 ? (
+        <Vacio>Todavía nadie ha calificado una asesoría.</Vacio>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-6">
+            <Numero etiqueta="Promedio" valor={`${datos.promedio} de 5`} destacado />
+            <Numero etiqueta="Calificaciones" valor={datos.total} />
+            <div className="text-xs text-noche/70">
+              {datos.porEstrellas.map((p) => (
+                <p key={p.estrellas}>
+                  <span className="text-rosa-500">{estrellas(p.estrellas)}</span> {p.cuantas}
+                </p>
+              ))}
+            </div>
+          </div>
+          <Tabla
+            columnas={["Fecha", "Estrellas", "Observaciones", "Quién"]}
+            filas={datos.ultimas.map((c) => [
+              new Date(c.fecha).toLocaleDateString("es-CO", { day: "numeric", month: "short" }),
+              <span key="e" className="whitespace-nowrap text-rosa-500">{estrellas(c.estrellas)}</span>,
+              c.observacion || "—",
+              c.quien,
+            ])}
+          />
+        </div>
+      )}
+    </Seccion>
   );
 }
 

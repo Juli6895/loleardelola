@@ -68,7 +68,15 @@ export type DatosPerfil = {
   personalidadSecundaria?: Personalidad | null;
 };
 
-export type PrendaPropuesta = { tipo: string; color: string; porQue: string; productos?: ProductoTienda[] };
+// si / no: títulos de las fotos de tienda que ella marcó "con esta sí" o "con esta no".
+export type PrendaPropuesta = {
+  tipo: string;
+  color: string;
+  porQue: string;
+  productos?: ProductoTienda[];
+  si?: string[];
+  no?: string[];
+};
 
 export type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: PrendaPropuesta[] };
 
@@ -118,6 +126,14 @@ POCAS SUGERENCIAS, BIEN ELEGIDAS:
 - Según su EDAD: desde los 30 años no sugieras blusas o tops muy cortos (crop top, ombliguera), minifaldas muy cortas, shorts muy cortos, transparencias fuertes ni escotes muy pronunciados, a menos que ella lo pida. Si no sabes su edad, pregúntala antes de sugerir algo así. A cualquier edad: elegancia y calidad, no disfraz.
 - Según su SILUETA: respeta lo que el expediente dice que le favorece y lo que no. Hay prendas que no le quedan bien a cada cuerpo: no las sugieras aunque estén de moda; si ella las pide, dile con cariño cómo llevarlas para que le favorezcan.
 - Según lo que QUIERE PROYECTAR y las TENDENCIAS: si quiere proyectar creatividad, juega con los colores y los estampados (por ejemplo, de las tendencias 2027, lunares con rayas), también en los zapatos; si quiere autoridad o elegancia, pocas piezas, lisas y estructuradas. Las tendencias se usan cuando le sirven a ella, no porque sí.
+- Cada prenda que sugieres sale de TRES cosas juntas: una TENDENCIA (de las del expediente), LO QUE A ELLA LE GUSTA (sus colores favoritos, lo que le dio corazón, lo que marcó con "sí") y LO QUE QUIERE PROYECTAR. En "porQue" nombra en pocas palabras cuáles de las tres usaste ("tendencia 2027 + tu fucsia favorito + creatividad").
+
+CON ESTA SÍ, CON ESTA NO:
+- Debajo de cada foto de tienda ella puede marcar "sí" o "no". En la conversación verás "(Ella marcó: le gustaron ...; descartó ...)".
+- Construye sobre lo que marcó con "sí": la siguiente sugerencia combina con eso. Lo que descartó NO lo vuelvas a sugerir (ni esa prenda ni algo muy parecido).
+- Cuando te diga que ya marcó: reconoce en una frase lo que eligió y SUGIERE ya la siguiente prenda, que combine con lo que marcó "sí" y con lo que ya sabes de ella (sus colores favoritos, lo que quiere proyectar, la tendencia). No le vuelvas a preguntar lo que ya está en LO QUE YA SABES DE ELLA.
+- Si descartó TODAS las fotos de una prenda, pregúntale qué no le gustó de ESA prenda (el color, el corte, la tela, el precio), nombrándola, con esas razones en "opciones".
+- Recuérdale de vez en cuando, en pocas palabras, que puede marcar "sí" o "no" en las fotos para que vayas afinando.
 
 EL HILO DE LA CONVERSACIÓN:
 - Ten siempre claro de qué prenda te está hablando. La "prenda base" es la prenda con la que empezó la conversación (de su clóset, de lo que buscó o la primera que hablaron); la "última" es la última que sugeriste o de la que hablaron.
@@ -355,7 +371,12 @@ export async function conversarConLola(
     const sugeridas = m.rol === "lola" && m.prendas?.length
       ? `\n(Prendas que le sugeriste: ${m.prendas.map((p) => `${p.tipo} ${p.color}`.trim()).join("; ")})`
       : "";
-    const contenido = `${m.texto}${sugeridas}`;
+    const si = m.rol === "lola" ? (m.prendas ?? []).flatMap((p) => p.si ?? []) : [];
+    const no = m.rol === "lola" ? (m.prendas ?? []).flatMap((p) => p.no ?? []) : [];
+    const marco = si.length || no.length
+      ? `\n(Ella marcó: ${si.length ? `le gustaron ${si.join("; ")}` : "no le gustó ninguna todavía"}${no.length ? `; descartó ${no.join("; ")}` : ""})`
+      : "";
+    const contenido = `${m.texto}${sugeridas}${marco}`;
     const ultimo = historia[historia.length - 1];
     if (ultimo.role === rol) ultimo.content = `${ultimo.content}\n${contenido}`;
     else historia.push({ role: rol, content: contenido });

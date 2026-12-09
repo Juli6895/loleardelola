@@ -10,6 +10,8 @@ import { anotarClicComercio } from "@/lib/use-evento";
 // conversación, con las fotos reales de las tiendas, mezcladas con
 // tarjetas de los colores, como un tablero de inspiración. No genera
 // imágenes: usa lo que ya está en las tiendas, así que no cuesta nada.
+// Parte de la prenda base (con la que empezó la conversación); de cada
+// prenda van las fotos que marcó "sí", y las que marcó "no" no salen.
 // =====================================================================
 
 export type ProductoTablero = {
@@ -20,7 +22,10 @@ export type ProductoTablero = {
   dominio?: string | null;
   precioCop: number | null;
 };
-export type PrendaTablero = { tipo: string; color: string; productos?: ProductoTablero[] };
+export type PrendaTablero = { tipo: string; color: string; productos?: ProductoTablero[]; si?: string[]; no?: string[] };
+
+/** La prenda base: su foto si es una que sugirió Lola, o su nombre y color. */
+type Base = { nombre: string; hex: string | null; foto: ProductoTablero | null };
 
 type Pieza =
   | { clase: "foto"; p: ProductoTablero; prenda: string }
@@ -29,22 +34,41 @@ type Pieza =
 const GRIS_DESCONOCIDO = "#a3a3a3";
 const MAX_FOTOS = 9;
 
+const normal = (t: string) => t.trim().toLowerCase();
+
+/** La prenda base del tablero y en qué prenda sugerida está (si está). */
+function baseDelTablero(base: string | undefined, prendas: PrendaTablero[]): { base: Base | null; indice: number } {
+  if (!base?.trim()) return { base: null, indice: -1 };
+  const b = normal(base);
+  const indice = prendas.findIndex((p) => {
+    const nombre = normal(`${p.tipo} ${p.color}`);
+    return nombre === b || (b.includes(normal(p.tipo)) && (!p.color || b.includes(normal(p.color))));
+  });
+  const pr = indice >= 0 ? prendas[indice] : null;
+  const foto = pr ? fotosDe(pr)[0] ?? null : null;
+  const hex = colorAHex(b);
+  return { base: { nombre: base.trim(), hex: hex === GRIS_DESCONOCIDO ? null : hex, foto }, indice };
+}
+
+/** Las fotos de una prenda para el tablero: las de "sí" (si marcó alguna)
+ * o las demás que no descartó, primero las que dicen su color en el nombre. */
+function fotosDe(pr: PrendaTablero): ProductoTablero[] {
+  const conFoto = (pr.productos ?? []).filter((x) => x.imagen && !(pr.no ?? []).includes(x.titulo));
+  if (pr.si?.length) return conFoto.filter((x) => pr.si!.includes(x.titulo));
+  const color = normal(pr.color).split(" ")[0];
+  if (!color) return conFoto;
+  const dice = (x: ProductoTablero) => x.titulo.toLowerCase().includes(color);
+  return [...conFoto.filter(dice), ...conFoto.filter((x) => !dice(x))];
+}
+
 /** Las piezas del tablero: hasta 2 fotos por prenda y una tarjeta por color. */
-export function piezasDelTablero(prendas: PrendaTablero[]): Pieza[] {
+export function piezasDelTablero(prendas: PrendaTablero[], fotoBase?: ProductoTablero | null): Pieza[] {
   const fotos: Pieza[] = [];
   const colores: Pieza[] = [];
-  const vistos = new Set<string>();
-  // Primero una foto de cada prenda; si sobra espacio, la segunda. De
-  // cada prenda, primero las que dicen su color en el nombre (el tablero
-  // es para ver los colores juntos).
-  const delColor = (pr: PrendaTablero) => {
-    const color = pr.color.trim().toLowerCase().split(" ")[0];
-    const conFoto = (pr.productos ?? []).filter((x) => x.imagen);
-    if (!color) return conFoto;
-    const dice = (x: ProductoTablero) => x.titulo.toLowerCase().includes(color);
-    return [...conFoto.filter(dice), ...conFoto.filter((x) => !dice(x))];
-  };
-  const ordenadas = prendas.map(delColor);
+  // La foto de la prenda base ya va aparte, de primera.
+  const vistos = new Set<string>(fotoBase ? [fotoBase.url] : []);
+  // Primero una foto de cada prenda; si sobra espacio, la segunda.
+  const ordenadas = prendas.map(fotosDe);
   for (const ronda of [0, 1]) {
     for (let k = 0; k < prendas.length; k++) {
       const pr = prendas[k];
@@ -87,8 +111,38 @@ function TarjetaColor({ nombre, hex }: { nombre: string; hex: string }) {
   );
 }
 
-export default function TableroLola({ prendas, onCerrar }: { prendas: PrendaTablero[]; onCerrar: () => void }) {
-  const piezas = piezasDelTablero(prendas);
+function TarjetaBase({ base }: { base: Base }) {
+  return (
+    <div className="mb-2 break-inside-avoid overflow-hidden rounded-xl bg-white shadow-sm ring-2 ring-rosa-400">
+      {base.foto ? (
+        <a href={base.foto.url} target="_blank" rel="noopener noreferrer" className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={base.foto.imagen!} alt={base.foto.titulo} className="w-full object-cover" />
+        </a>
+      ) : (
+        <div className="aspect-[3/4] w-full" style={{ backgroundColor: base.hex ?? "#f6d5dd" }} />
+      )}
+      <div className="p-2">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-rosa-600">Tu prenda base</p>
+        <p className="text-xs capitalize text-noche">{base.nombre}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function TableroLola({
+  prendas,
+  base: nombreBase,
+  onCerrar,
+}: {
+  prendas: PrendaTablero[];
+  base?: string;
+  onCerrar: () => void;
+}) {
+  const { base, indice } = baseDelTablero(nombreBase, prendas);
+  // La prenda base va de primera; las demás, en el orden en que llegaron.
+  const resto = indice >= 0 ? [prendas[indice], ...prendas.filter((_, i) => i !== indice)] : prendas;
+  const piezas = piezasDelTablero(resto, base?.foto);
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -116,7 +170,8 @@ export default function TableroLola({ prendas, onCerrar }: { prendas: PrendaTabl
           <div>
             <p className="font-display text-xl text-noche">Tu tablero</p>
             <p className="text-xs text-noche/60">
-              Lo que Lola te sugirió, con prendas que están hoy en las tiendas. Toca una para verla.
+              Parte de tu prenda base, con lo que marcaste &quot;sí&quot; y prendas que están hoy en las tiendas. Toca
+              una para verla.
             </p>
           </div>
           <button
@@ -129,6 +184,7 @@ export default function TableroLola({ prendas, onCerrar }: { prendas: PrendaTabl
           </button>
         </div>
         <div className="columns-2 gap-2 sm:columns-3">
+          {base && <TarjetaBase base={base} />}
           {piezas.map((x, i) =>
             x.clase === "color" ? (
               <TarjetaColor key={`c${i}`} nombre={x.nombre} hex={x.hex} />

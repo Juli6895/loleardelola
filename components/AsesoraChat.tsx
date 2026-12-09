@@ -24,9 +24,12 @@ type Producto = {
   dominio?: string | null;
 };
 // productos: undefined mientras se buscan en las tiendas.
-type Prenda = { tipo: string; color: string; porQue: string; productos?: Producto[] };
+// si / no: los títulos de las fotos que marcó "con esta sí" o "con esta no".
+type Prenda = { tipo: string; color: string; porQue: string; productos?: Producto[]; si?: string[]; no?: string[] };
 type Mensaje = { rol: "lola" | "clienta"; texto: string; prendas?: Prenda[] };
-type Guardado = { mensajes: Mensaje[]; opciones: string[] };
+type Hilo = { base?: string; ultima?: string };
+type Guardado = { mensajes: Mensaje[]; opciones: string[]; hilo?: Hilo; calificada?: boolean };
+type Eleccion = "si" | "no";
 
 const LLAVE = "loleardelola:lola";
 
@@ -58,14 +61,22 @@ function guardar(g: Guardado) {
   } catch {}
 }
 
-function TarjetasPrendas({ prendas }: { prendas: Prenda[] }) {
+function TarjetasPrendas({
+  prendas,
+  onElegir,
+}: {
+  prendas: Prenda[];
+  onElegir: (prenda: number, titulo: string, eleccion: Eleccion) => void;
+}) {
   // Las que no se encontraron en ninguna tienda no se muestran.
-  const visibles = prendas.filter((p) => p.productos === undefined || p.productos.length > 0);
+  const visibles = prendas
+    .map((p, k) => ({ p, k }))
+    .filter(({ p }) => p.productos === undefined || p.productos.length > 0);
   if (visibles.length === 0) return null;
   return (
     <div className="mt-2 space-y-3">
-      {visibles.map((p, i) => (
-        <div key={i}>
+      {visibles.map(({ p, k }) => (
+        <div key={k}>
           <p className="mb-1.5 text-xs text-noche/60">
             <span className="font-medium capitalize text-noche">
               {p.tipo}
@@ -83,28 +94,136 @@ function TarjetasPrendas({ prendas }: { prendas: Prenda[] }) {
               [0, 1].map((k) => (
                 <div key={k} className="h-[11.5rem] w-32 shrink-0 animate-pulse rounded-xl bg-rosa-50" />
               ))}
-            {(p.productos ?? []).map((x) => (
-              <a
-                key={x.url}
-                href={x.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => anotarClicComercio({ tienda: x.tienda, dominio: x.dominio ?? null, origen: "lola", prenda: x.titulo })}
-                className="w-32 shrink-0 overflow-hidden rounded-xl border border-rosa-100 bg-white transition hover:border-noche"
-              >
-                {x.imagen && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={x.imagen} alt={x.titulo} className="h-36 w-full object-cover" loading="lazy" />
-                )}
-                <div className="p-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-noche">{x.tienda}</p>
-                  {x.precioCop != null && <p className="text-xs text-noche/70">{pesos(x.precioCop)}</p>}
-                </div>
-              </a>
-            ))}
+            {/* Las descartadas pasan al final, apagadas. */}
+            {[...(p.productos ?? [])]
+              .sort((a, b) => Number(p.no?.includes(a.titulo) ?? false) - Number(p.no?.includes(b.titulo) ?? false))
+              .map((x) => {
+                const si = p.si?.includes(x.titulo) ?? false;
+                const no = p.no?.includes(x.titulo) ?? false;
+                return (
+                  <div
+                    key={x.url}
+                    className={`w-32 shrink-0 overflow-hidden rounded-xl border bg-white transition ${
+                      si ? "border-rosa-500 ring-2 ring-rosa-300" : "border-rosa-100"
+                    } ${no ? "opacity-40 grayscale" : ""}`}
+                  >
+                    <a
+                      href={x.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        anotarClicComercio({ tienda: x.tienda, dominio: x.dominio ?? null, origen: "lola", prenda: x.titulo })
+                      }
+                      className="block"
+                    >
+                      {x.imagen && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={x.imagen} alt={x.titulo} className="h-36 w-full object-cover" loading="lazy" />
+                      )}
+                      <div className="px-2 pt-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-noche">{x.tienda}</p>
+                        {x.precioCop != null && <p className="text-xs text-noche/70">{pesos(x.precioCop)}</p>}
+                      </div>
+                    </a>
+                    <div className="flex gap-1 p-2">
+                      <button
+                        type="button"
+                        onClick={() => onElegir(k, x.titulo, "si")}
+                        aria-pressed={si}
+                        className={`flex-1 rounded-full py-1 text-[11px] font-medium transition ${
+                          si ? "bg-rosa-500 text-white" : "bg-rosa-50 text-noche hover:bg-rosa-100"
+                        }`}
+                      >
+                        ✓ Sí
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onElegir(k, x.titulo, "no")}
+                        aria-pressed={no}
+                        className={`flex-1 rounded-full py-1 text-[11px] font-medium transition ${
+                          no ? "bg-noche text-white" : "bg-rosa-50 text-noche hover:bg-rosa-100"
+                        }`}
+                      >
+                        ✕ No
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Calificar la asesoría: estrellas y, si quiere, observaciones. */
+function CalificarAsesoria({ mensajes, onListo }: { mensajes: number; onListo: () => void }) {
+  const [estrellas, setEstrellas] = useState(0);
+  const [encima, setEncima] = useState(0);
+  const [observacion, setObservacion] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [gracias, setGracias] = useState(false);
+
+  async function enviarCalificacion() {
+    if (!estrellas || enviando) return;
+    setEnviando(true);
+    await fetchConDispositivo("/api/asesora/calificar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estrellas, observacion, mensajes }),
+    }).catch(() => null);
+    setEnviando(false);
+    setGracias(true);
+    setTimeout(onListo, 2500);
+  }
+
+  if (gracias) {
+    return (
+      <div className="rounded-xl bg-rosa-50 px-4 py-3 text-center text-sm text-noche/80">
+        ¡Gracias! Con lo que nos cuentas, Lola te asesora cada vez mejor.
+      </div>
+    );
+  }
+  const mostrar = encima || estrellas;
+  return (
+    <div className="rounded-xl border border-rosa-100 bg-white px-4 py-3">
+      <p className="text-sm text-noche">¿Cómo te pareció tu asesoría con Lola?</p>
+      <div className="mt-1 flex gap-1" onMouseLeave={() => setEncima(0)}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setEstrellas(n)}
+            onMouseEnter={() => setEncima(n)}
+            aria-label={`${n} de 5 estrellas`}
+            aria-pressed={estrellas === n}
+            className={`text-2xl leading-none transition ${n <= mostrar ? "text-rosa-500" : "text-rosa-200"}`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      {estrellas > 0 && (
+        <>
+          <textarea
+            value={observacion}
+            onChange={(e) => setObservacion(e.target.value)}
+            maxLength={600}
+            rows={2}
+            placeholder="Observaciones (opcional): qué te gustó, qué mejorarías…"
+            className="mt-2 w-full resize-none rounded-lg border border-rosa-200 px-3 py-2 text-sm outline-none focus:border-noche"
+          />
+          <button
+            type="button"
+            onClick={enviarCalificacion}
+            disabled={enviando}
+            className="mt-2 rounded-full bg-noche px-4 py-1.5 text-xs font-medium text-white transition hover:bg-rosa-500 disabled:opacity-50"
+          >
+            {enviando ? "Enviando…" : "Enviar calificación"}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -116,6 +235,10 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [tablero, setTablero] = useState(false);
+  const [hilo, setHilo] = useState<Hilo>({});
+  const [calificada, setCalificada] = useState(false);
+  // Marcó "sí" o "no" en alguna foto desde la última vez que le escribió.
+  const [marcasNuevas, setMarcasNuevas] = useState(false);
   const cerrarTablero = useCallback(() => setTablero(false), []);
   const [error, setError] = useState<{ texto: string; membresia: boolean } | null>(null);
   // null mientras se averigua.
@@ -135,6 +258,8 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       );
       setMensajes(g.mensajes);
       setOpciones(g.opciones ?? []);
+      setHilo(g.hilo ?? {});
+      setCalificada(!!g.calificada);
       setAbierta(true);
     }
     // Si llegó desde el banner o el aviso (#lola), se la muestra (otra vez
@@ -157,6 +282,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         }
         const delServidor: Mensaje[] = Array.isArray(j.mensajes) ? j.mensajes : [];
         if (delServidor.length <= enLocal) return;
+        setHilo(j.hilo ?? {});
         // Fotos solo de las últimas sugerencias; las viejas quedan en texto.
         const desde = delServidor.length - 4;
         const restaurada = delServidor.map((m, i) =>
@@ -167,7 +293,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         setMensajes(restaurada);
         setOpciones([]);
         setAbierta(true);
-        guardar({ mensajes: restaurada, opciones: [] });
+        guardar({ mensajes: restaurada, opciones: [], hilo: j.hilo ?? {} });
         restaurada.forEach((m, i) => {
           if (m.prendas?.length && i >= desde) buscarFotos(i, m.prendas, []);
         });
@@ -184,6 +310,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     setPensando(true);
     setError(null);
     setOpciones([]);
+    setMarcasNuevas(false);
     try {
       const res = await fetchConDispositivo("/api/asesora", {
         method: "POST",
@@ -195,7 +322,9 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
             rol: m.rol,
             texto: m.texto,
             ...(m.prendas?.length
-              ? { prendas: m.prendas.map((p) => ({ tipo: p.tipo, color: p.color, porQue: p.porQue })) }
+              ? {
+                  prendas: m.prendas.map((p) => ({ tipo: p.tipo, color: p.color, porQue: p.porQue, si: p.si, no: p.no })),
+                }
               : {}),
           })),
         }),
@@ -208,9 +337,11 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       }
       const prendas: Prenda[] = (j.prendas ?? []).map((p: Prenda) => ({ ...p, productos: undefined }));
       const nueva: Mensaje[] = [...lista, { rol: "lola", texto: j.mensaje, prendas }];
+      const hiloNuevo: Hilo = j.hilo ?? hilo;
       setMensajes(nueva);
       setOpciones(j.opciones ?? []);
-      guardar({ mensajes: nueva, opciones: j.opciones ?? [] });
+      setHilo(hiloNuevo);
+      guardar({ mensajes: nueva, opciones: j.opciones ?? [], hilo: hiloNuevo, calificada });
       if (j.perfil) onPerfil(j.perfil);
       buscarFotos(nueva.length - 1, prendas, j.opciones ?? []);
     } catch {
@@ -237,7 +368,8 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
               ...m,
               prendas: m.prendas.map((x, n) => (n === k ? { ...x, productos: j.productos ?? [] } : x)),
             };
-            guardar({ mensajes: copia, opciones: leer()?.opciones ?? opcionesDelMensaje });
+            const g = leer();
+            guardar({ ...g, mensajes: copia, opciones: g?.opciones ?? opcionesDelMensaje });
             return copia;
           });
         });
@@ -250,7 +382,38 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
     } catch {}
     setAbierta(true);
     setMensajes([]);
+    setHilo({});
+    setCalificada(false);
     enviar([]);
+  }
+
+  // "Con esta sí" / "con esta no" en una foto (otra vez lo mismo: se quita).
+  function elegir(indice: number, prenda: number, titulo: string, eleccion: Eleccion) {
+    setMensajes((actuales) => {
+      const m = actuales[indice];
+      const p = m?.prendas?.[prenda];
+      if (!p) return actuales;
+      const yaEstaba = (eleccion === "si" ? p.si : p.no)?.includes(titulo) ?? false;
+      const sin = (l?: string[]) => (l ?? []).filter((t) => t !== titulo);
+      const nuevaPrenda: Prenda = {
+        ...p,
+        si: eleccion === "si" && !yaEstaba ? [...sin(p.si), titulo] : sin(p.si),
+        no: eleccion === "no" && !yaEstaba ? [...sin(p.no), titulo] : sin(p.no),
+      };
+      const copia = [...actuales];
+      copia[indice] = { ...m, prendas: m.prendas!.map((x, n) => (n === prenda ? nuevaPrenda : x)) };
+      const g = leer();
+      guardar({ ...g, mensajes: copia, opciones: g?.opciones ?? [] });
+      return copia;
+    });
+    setMarcasNuevas(true);
+    anotar("lola_eleccion", { eleccion });
+  }
+
+  function alCalificar() {
+    setCalificada(true);
+    const g = leer();
+    if (g) guardar({ ...g, calificada: true });
   }
 
   function responder(t: string) {
@@ -264,6 +427,8 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
 
   // Las prendas que sugirió en la conversación y ya tienen fotos de tiendas.
   const conFotos = mensajes.flatMap((m) => (m.prendas ?? []).filter((p) => (p.productos?.length ?? 0) > 0));
+  // Calificar cuando ya hubo asesoría de verdad (unas cuantas respuestas de Lola).
+  const respuestasDeLola = mensajes.filter((m) => m.rol === "lola").length;
 
   if (conMembresia === false) {
     return (
@@ -338,7 +503,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
           )}
         </div>
       </div>
-      {tablero && <TableroLola prendas={conFotos} onCerrar={cerrarTablero} />}
+      {tablero && <TableroLola base={hilo.base} prendas={conFotos} onCerrar={cerrarTablero} />}
 
       <div className="max-h-[32rem] space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
         {mensajes.map((m, i) =>
@@ -353,7 +518,9 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
               <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-rosa-50 px-4 py-2.5 text-sm text-noche/85">
                 {m.texto}
               </p>
-              {m.prendas && m.prendas.length > 0 && <TarjetasPrendas prendas={m.prendas} />}
+              {m.prendas && m.prendas.length > 0 && (
+                <TarjetasPrendas prendas={m.prendas} onElegir={(k, titulo, e) => elegir(i, k, titulo, e)} />
+              )}
             </div>
           )
         )}
@@ -385,10 +552,22 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
             )}
           </div>
         )}
+        {!calificada && !pensando && respuestasDeLola >= 3 && (
+          <CalificarAsesoria mensajes={mensajes.length} onListo={alCalificar} />
+        )}
         <div ref={abajo} />
       </div>
 
       <div className="border-t border-rosa-100 px-4 py-3 sm:px-6">
+        {marcasNuevas && !pensando && (
+          <button
+            type="button"
+            onClick={() => responder("Ya marqué las que me gustan y las que no.")}
+            className="mb-2 rounded-full bg-rosa-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-noche"
+          >
+            Listo, ya marqué: sigue, Lola →
+          </button>
+        )}
         {opciones.length > 0 && !pensando && (
           <div className="mb-3 flex flex-wrap gap-2">
             {opciones.map((o) => (

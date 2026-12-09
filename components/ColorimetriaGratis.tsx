@@ -15,6 +15,10 @@ import { CABELLO_HEX, PIEL_HEX } from "@/lib/manual-colores";
 import { colorAHex } from "@/lib/color-swatch";
 import { tieneMembresia, useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
+import { fetchConDispositivo } from "@/lib/device-id";
+
+// Avisa (a Lola, en Mi perfil) que cambió algo del perfil.
+export const PERFIL_CAMBIO = "loleardelola:perfil-cambio";
 
 // =====================================================================
 // La colorimetría gratis (diciembre de 2026, pedido de Juliana): sin
@@ -83,7 +87,19 @@ export default function ColorimetriaGratis({
     try {
       localStorage.setItem(GUARDADO, JSON.stringify(nuevo));
     } catch {}
-    if (nuevo.piel && nuevo.cabello && nuevo.subtono) anotar("colorimetria_gratis", { subtono: nuevo.subtono });
+    if (nuevo.piel && nuevo.cabello && nuevo.subtono) {
+      anotar("colorimetria_gratis", { subtono: nuevo.subtono });
+      // Con cuenta, queda en su perfil (Lola la necesita para su paleta).
+      if (usuario?.conSesion) {
+        fetchConDispositivo("/api/perfil", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tonoPiel: nuevo.piel, colorCabello: nuevo.cabello, subtono: nuevo.subtono }),
+        })
+          .then((res) => res.ok && window.dispatchEvent(new Event(PERFIL_CAMBIO)))
+          .catch(() => {});
+      }
+    }
   }
 
   const contraste = r.piel && r.cabello ? inferirContraste(r.piel, r.cabello) : null;

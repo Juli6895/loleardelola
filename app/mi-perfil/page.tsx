@@ -45,6 +45,16 @@ const PERFIL_VACIO: PerfilSilueta = {
 // Página "Mi Perfil": la usuaria ingresa sus medidas (busto, cintura,
 // cadera, estatura opcional) y recibe su silueta + asesoría del manual de
 // imagen. Esta misma data es la base del futuro Avatar (Fase 3).
+/** El subtono que respondió en las preguntas de colorimetría (este aparato). */
+function subtonoDeColorimetria(): string | null {
+  try {
+    const r = JSON.parse(localStorage.getItem("loleardelola:colorimetria") ?? "{}");
+    return typeof r?.subtono === "string" && r.subtono ? r.subtono : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function MiPerfilPage() {
   useAnotarUnaVez("perfil_visto");
   const [perfil, setPerfil] = useState<PerfilSilueta | null>(null);
@@ -111,6 +121,9 @@ export default function MiPerfilPage() {
           tonoPiel: tonoPiel || null,
           proyeccion: proyeccion || null,
           rangoEdad: rangoEdad || null,
+          // El subtono sale de las preguntas de colorimetría de arriba
+          // (components/ColorimetriaGratis), que lo dejan en este aparato.
+          subtono: subtonoDeColorimetria(),
         }),
       });
       // Si el servidor cae feo puede responder con el cuerpo vacío, y
@@ -426,7 +439,7 @@ export default function MiPerfilPage() {
           <p className="mt-3 text-xs text-noche/40">Pedimos tu rango de edad, no tu fecha de nacimiento.</p>
         </div>
 
-        <div className="mt-6 border-t border-rosa-100 pt-5">
+        <div id="proyeccion" className="mt-6 scroll-mt-24 border-t border-rosa-100 pt-5">
           <h2 className="font-display text-xl text-noche">
             Qué quieres proyectar
           </h2>
@@ -703,7 +716,7 @@ export default function MiPerfilPage() {
       {/* Lola, la asesora: arranca con lo del formulario y todo lo que la
           app sabe de ella (diciembre de 2026). */}
       <div id="lola" className="scroll-mt-24">
-        <AsesoraChat onPerfil={cargarPerfil} />
+        <AsesoraChat onPerfil={cargarPerfil} perfil={perfil} />
       </div>
 
       <EstiloPropio />

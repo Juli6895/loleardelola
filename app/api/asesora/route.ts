@@ -16,6 +16,7 @@ import {
   type Mensaje,
   type PrendaPropuesta,
 } from "@/lib/asesora";
+import { COLUMNAS_REQUISITOS, faltaParaLola } from "@/lib/requisitos-lola";
 
 // GET  /api/asesora → { mensajes, conMembresia } — la conversación guardada,
 //   para seguirla donde quedó (en cualquier dispositivo).
@@ -80,6 +81,12 @@ function prendasLimpias(v: unknown): PrendaPropuesta[] | undefined {
       };
     });
   return r.length ? r : undefined;
+}
+
+/** Lo que le falta del formulario para hablar con Lola (lib/requisitos-lola). */
+async function faltaDe(userId: string) {
+  const { data } = await supabaseAdmin().from("users").select(COLUMNAS_REQUISITOS).eq("id", userId).single();
+  return faltaParaLola(data);
 }
 
 const tieneMembresia = (u: { plan?: string | null; email?: string | null }) =>
@@ -162,8 +169,8 @@ export async function GET(req: Request) {
   if (!usuario) return NextResponse.json({ mensajes: [], conMembresia: false });
   const conMembresia = tieneMembresia(usuario);
   if (!conMembresia) return NextResponse.json({ mensajes: [], conMembresia });
-  const m = await leerMemoria(usuario.id);
-  return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia });
+  const [m, falta] = await Promise.all([leerMemoria(usuario.id), faltaDe(usuario.id)]);
+  return NextResponse.json({ mensajes: m.conversacion, hilo: m.hilo, conMembresia, falta });
 }
 
 export async function POST(req: Request) {
@@ -193,6 +200,19 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: "Esta conversación ya es muy larga. Empieza una nueva y seguimos." },
       { status: 400 }
+    );
+  }
+
+  // Antes de hablar con Lola, el formulario del perfil (Juliana, dic. 2026).
+  const falta = await faltaDe(usuario.id);
+  if (falta.length > 0) {
+    return NextResponse.json(
+      {
+        error: `Antes de hablar con Lola completa tu perfil: falta ${falta.map((f) => f.texto).join(", ")}.`,
+        destrabaCon: "perfil",
+        falta,
+      },
+      { status: 409 }
     );
   }
 

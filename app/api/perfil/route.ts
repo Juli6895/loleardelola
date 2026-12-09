@@ -92,9 +92,13 @@ async function guardarPerfil(req: Request) {
   // para cuando lo volvamos a preguntar de otra forma. Sin él no hay
   // estación, y eso está bien: el consejo de contraste no la necesita.
   const SUBTONOS_VALIDOS: Subtono[] = ["frio", "calido", "neutro"];
-  const subtono = SUBTONOS_VALIDOS.includes(body.subtono)
-    ? (body.subtono as Subtono)
-    : null;
+  // Si no llega, se queda el que ya tenía (se lo pudo haber contado a
+  // Lola): guardar el formulario no lo borra.
+  let subtono: Subtono | null = SUBTONOS_VALIDOS.includes(body.subtono) ? (body.subtono as Subtono) : null;
+  if (!subtono) {
+    const { data: antes } = await supabaseAdmin().from("users").select("subtono").eq("id", userId).single();
+    subtono = SUBTONOS_VALIDOS.includes(antes?.subtono) ? (antes!.subtono as Subtono) : null;
+  }
   const estacion =
     subtono && contraste ? inferirEstacion(subtono, contraste) : null;
 
@@ -148,4 +152,40 @@ async function guardarPerfil(req: Request) {
   }
   registrar("perfil_guardado", contextoDe(req, userId));
   return NextResponse.json({ perfil: data });
+}
+
+// PATCH /api/perfil  { tonoPiel?, colorCabello?, subtono }
+// Lo que responde en las preguntas de colorimetría de Mi perfil
+// (components/ColorimetriaGratis) se guarda en su cuenta de una vez, con
+// su estación: sin eso Lola no conoce su paleta (diciembre de 2026).
+export async function PATCH(req: Request) {
+  const userId = await resolverUserId(req);
+  if (!userId) return NextResponse.json({ error: "Falta el id de dispositivo" }, { status: 400 });
+  const body = await req.json().catch(() => ({}));
+  const SUBTONOS_VALIDOS: Subtono[] = ["frio", "calido", "neutro"];
+  const TONOS_VALIDOS: TonoPiel[] = ["blanca", "canela", "morena", "negra"];
+  if (!SUBTONOS_VALIDOS.includes(body.subtono)) {
+    return NextResponse.json({ error: "Falta el subtono." }, { status: 400 });
+  }
+  const sb = supabaseAdmin();
+  const { data: antes } = await sb.from("users").select("tono_piel, color_cabello").eq("id", userId).single();
+  const tonoPiel = TONOS_VALIDOS.includes(body.tonoPiel) ? (body.tonoPiel as TonoPiel) : (antes?.tono_piel ?? null);
+  const colorCabello =
+    typeof body.colorCabello === "string" && body.colorCabello.trim()
+      ? body.colorCabello.trim().slice(0, 40)
+      : (antes?.color_cabello ?? null);
+  const subtono = body.subtono as Subtono;
+  const contraste = inferirContraste(tonoPiel, colorCabello);
+  const { error } = await sb
+    .from("users")
+    .update({
+      tono_piel: tonoPiel,
+      color_cabello: colorCabello,
+      subtono,
+      contraste,
+      estacion: contraste ? inferirEstacion(subtono, contraste) : null,
+    })
+    .eq("id", userId);
+  if (error) return NextResponse.json({ error: "No pudimos guardar tu colorimetría." }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }

@@ -6,6 +6,8 @@ import { fetchConDispositivo } from "@/lib/device-id";
 import { anotar, anotarClicComercio } from "@/lib/use-evento";
 import type { PerfilSilueta } from "@/types";
 import TableroLola, { TableroEnChat } from "@/components/TableroLola";
+import { PERFIL_CAMBIO } from "@/components/ColorimetriaGratis";
+import type { Requisito } from "@/lib/requisitos-lola";
 
 // =====================================================================
 // Lola, la asesora, en Mi perfil (lib/asesora.ts). Toma lo que llenó en
@@ -231,7 +233,15 @@ function CalificarAsesoria({ mensajes, onListo }: { mensajes: number; onListo: (
   );
 }
 
-export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta) => void }) {
+export default function AsesoraChat({
+  onPerfil,
+  perfil,
+}: {
+  onPerfil: (p: PerfilSilueta) => void;
+  // El perfil de la página: cuando lo guarda, se revisa otra vez si ya
+  // puede hablar con Lola.
+  perfil?: PerfilSilueta | null;
+}) {
   const [abierta, setAbierta] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [opciones, setOpciones] = useState<string[]>([]);
@@ -246,6 +256,30 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
   const [error, setError] = useState<{ texto: string; membresia: boolean } | null>(null);
   // null mientras se averigua.
   const [conMembresia, setConMembresia] = useState<boolean | null>(null);
+  // Lo que le falta del formulario para hablar con Lola (lib/requisitos-lola).
+  const [falta, setFalta] = useState<Requisito[]>([]);
+
+  const revisarFalta = useCallback(() => {
+    fetchConDispositivo("/api/asesora")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j) setFalta(Array.isArray(j.falta) ? j.falta : []);
+      })
+      .catch(() => {});
+  }, []);
+  // Cuando guarda el formulario o responde la colorimetría, se revisa otra vez.
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    revisarFalta();
+  }, [perfil, revisarFalta]);
+  useEffect(() => {
+    window.addEventListener(PERFIL_CAMBIO, revisarFalta);
+    return () => window.removeEventListener(PERFIL_CAMBIO, revisarFalta);
+  }, [revisarFalta]);
   const abajo = useRef<HTMLDivElement>(null);
 
   // Si dejó una conversación a medias, se retoma: primero la de este
@@ -279,6 +313,7 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         setTimeout(mostrar, 600);
         if (!j) return;
         setConMembresia(!!j.conMembresia);
+        setFalta(Array.isArray(j.falta) ? j.falta : []);
         if (!j.conMembresia) {
           setAbierta(false);
           return;
@@ -335,6 +370,10 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 402) setConMembresia(false);
+        if (res.status === 409 && Array.isArray(j.falta)) {
+          setFalta(j.falta);
+          return;
+        }
         setError({ texto: j.error ?? "Lola no pudo responder. Intenta de nuevo.", membresia: j.destrabaCon === "membresia" });
         return;
       }
@@ -455,6 +494,43 @@ export default function AsesoraChat({ onPerfil }: { onPerfil: (p: PerfilSilueta)
         >
           Activar con membresía
         </Link>
+      </div>
+    );
+  }
+
+  if (falta.length > 0) {
+    return (
+      <div className="flex flex-col gap-4 rounded-2xl border border-rosa-100 bg-gradient-to-br from-rosa-50 to-white p-6 shadow-sm sm:flex-row sm:items-start sm:p-8">
+        <FotoLola tamano="h-14 w-14" letra="text-2xl" />
+        <div className="flex-1">
+          <p className="font-display text-xl text-noche">Antes de hablar con Lola, completa tu perfil</p>
+          <p className="mt-1 text-sm text-noche/70">
+            Así Lola arranca sabiendo tu cuerpo, tu color, tu edad y lo que quieres proyectar, y te asesora sin
+            suponer. Te falta:
+          </p>
+          <ul className="mt-3 space-y-1.5">
+            {falta.map((f) => (
+              <li key={f.campo}>
+                <a
+                  href={`#${f.ancla}`}
+                  onClick={(e) => {
+                    const el = document.getElementById(f.ancla);
+                    if (!el) return;
+                    e.preventDefault();
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.focus({ preventScroll: true });
+                  }}
+                  className="text-sm text-rosa-600 underline underline-offset-2 hover:text-noche"
+                >
+                  → {f.texto.charAt(0).toUpperCase() + f.texto.slice(1)}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-noche/50">
+            Cuando lo llenes, toca &quot;Calcular mi silueta&quot; para guardarlo y aquí te aparece Lola.
+          </p>
+        </div>
       </div>
     );
   }

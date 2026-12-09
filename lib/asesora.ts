@@ -19,6 +19,8 @@ import {
   type PerfilTecnico,
 } from "./estilismo";
 import { parsearManual } from "./manual-guardado";
+import { manualDeSuEdad } from "./manual-estilo";
+import { cuidarEdad as cuidarSuEdad, esJuvenil, reglaDeEdad } from "./edad-prendas";
 import type { RangoEdad, Subtono, TonoPiel } from "@/types";
 
 // =====================================================================
@@ -104,8 +106,6 @@ export type RespuestaLola = {
 
 /** Prendas muy cortas o reveladoras. A Lola se le pide no sugerirlas desde
  * los 30; como el rango 25-34 parte en dos, el filtro duro va desde los 35. */
-const MUY_CORTAS = /crop|ombliguer|top corto|blusa corta|mini ?falda|minifalda|micro|short corto|hot ?pant|transparen|escote profundo/i;
-const DESDE_LOS_35: RangoEdad[] = ["35-44", "45-54", "55-64", "65+"];
 
 const RANGOS: RangoEdad[] = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
 const TONOS: TonoPiel[] = ["blanca", "canela", "morena", "negra"];
@@ -149,7 +149,7 @@ ORDEN DE PRIORIDAD (innegociable), cuando las cosas chocan: 1° su COLORIMETRÍA
 
 POCAS SUGERENCIAS, BIEN ELEGIDAS:
 - Como máximo 2 prendas por mensaje, y solo cuando ya sabes para qué son. Mejor una prenda que le sirva de verdad que tres al azar.
-- Según su EDAD: desde los 30 años no sugieras blusas o tops muy cortos (crop top, ombliguera), minifaldas muy cortas, shorts muy cortos, transparencias fuertes ni escotes muy pronunciados, a menos que ella lo pida. Si no sabes su edad, pregúntala antes de sugerir algo así. A cualquier edad: elegancia y calidad, no disfraz.
+- Según su EDAD (lo que dice "EDAD" en el expediente): desde los 35 años no sugieras blusas o tops cortos (crop top, ombliguera), jeans ni pantalones de tiro bajo, minifaldas, shorts cortos, transparencias fuertes ni escotes profundos, a menos que ella lo pida; entre 25 y 34, con moderación (mejor tiro medio o alto). Si no sabes su edad, pregúntala antes de sugerir algo así. A cualquier edad: elegancia y calidad, no disfraz.
 - Según su SILUETA: respeta lo que el expediente dice que le favorece y lo que no. Hay prendas que no le quedan bien a cada cuerpo: no las sugieras aunque estén de moda; si ella las pide, dile con cariño cómo llevarlas para que le favorezcan.
 - Según lo que QUIERE PROYECTAR y las TENDENCIAS: si quiere proyectar creatividad, juega con los colores y los estampados (por ejemplo, de las tendencias 2027, lunares con rayas), también en los zapatos; si quiere autoridad o elegancia, pocas piezas, lisas y estructuradas. Las tendencias se usan cuando le sirven a ella, no porque sí.
 - Cada prenda que sugieres sale de TRES cosas juntas: una TENDENCIA (de las del expediente), LO QUE A ELLA LE GUSTA (sus colores favoritos, lo que le dio corazón, lo que marcó con "sí") y LO QUE QUIERE PROYECTAR. En "porQue" nombra en pocas palabras cuáles de las tres usaste ("tendencia 2027 + tu fucsia favorito + creatividad").
@@ -368,7 +368,7 @@ export async function expedienteDeLola(
   ].join("\n");
 
   // Su manual de estilo: la fuente de Lola (lib/manual-guardado).
-  const manual = parsearManual(fila?.manual_md);
+  const manual = manualDeSuEdad(parsearManual(fila?.manual_md), fila?.rango_edad);
   const coloresManual = manual ? coloresDelManual(manual as any) : [];
   const prendaTxt = (p: { tipo: string; color?: string; rasgos?: string[] }) =>
     [p.tipo, p.color, ...(p.rasgos ?? []).slice(0, 2)].filter(Boolean).join(" ");
@@ -392,7 +392,7 @@ export async function expedienteDeLola(
     items.length ? `${titulo}:\n${items.map((i) => `- ${i}`).join("\n")}` : `${titulo}: nada todavía.`;
   const texto = [
     `NOMBRE: ${datos.nombre ?? "no lo sabemos (no la llames por ningún nombre)"}`,
-    `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}`,
+    `EDAD: ${datos.edad ?? "no la sabemos (pregúntala antes de sugerir prendas cortas o muy reveladoras)"}. ${reglaDeEdad(datos.edad)}`,
     manualEnTexto,
     paraRecomendar,
     `PERFIL Y GUSTOS:\n${expediente(datos) || "No ha llenado el formulario todavía."}`,
@@ -533,7 +533,7 @@ export async function conversarConLola(
   // Red de seguridad de la edad: aunque la IA se equivoque, desde los 35
   // no salen prendas muy cortas ni muy reveladoras, salvo que las haya
   // pedido ella en su último mensaje.
-  const cuidarEdad = DESDE_LOS_35.includes(fila?.rango_edad) && !MUY_CORTAS.test(ultimoDeElla);
+  const cuidarEdad = cuidarSuEdad(fila?.rango_edad) && !esJuvenil(ultimoDeElla);
   // Y si aun así insiste con una prenda del mismo lugar, esa no se muestra.
   const base = queCombina();
 
@@ -542,7 +542,7 @@ export async function conversarConLola(
     .filter((p: any) => problemasDelOutfit(base, [p], "").length === 0)
     .filter((p: any) => problemasDeEstilo(tecnico, [p], ultimoDeElla).length === 0)
     .filter((p: any) => problemasDelManual(coloresManual, [p], ultimoDeElla).length === 0)
-    .filter((p: any) => !(cuidarEdad && MUY_CORTAS.test(`${p.tipo} ${p.porQue ?? ""}`)))
+    .filter((p: any) => !(cuidarEdad && esJuvenil(String(p.tipo))))
     .slice(0, MAX_PRENDAS)
     .map((p: any) => ({ tipo: corto(p.tipo, 60), color: corto(p.color, 40), porQue: corto(p.porQue, 200) }));
 

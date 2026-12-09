@@ -11,6 +11,7 @@ import {
   type ManualGenerado,
   datosDesdeFila,
   generarManual,
+  manualDeSuEdad,
   huella,
   loQueFalta,
   VERSION_MANUAL,
@@ -123,7 +124,8 @@ export async function GET(req: Request) {
     // El manual solo viaja si de verdad tiene membresía. Si su perfil
     // cambió se manda igual (con el aviso de abajo): si ya usó sus
     // manuales del mes, no se queda sin ninguno.
-    manual: conMembresia ? parsearManual(r.guardado.manual_md) : null,
+    // Sin lo que no va con su edad (manuales armados antes de esa regla).
+    manual: conMembresia ? manualDeSuEdad(parsearManual(r.guardado.manual_md), r.datos.edad) : null,
     generadoEl: conMembresia ? r.guardado.manual_generado_at : null,
     // Hay manual guardado pero el perfil cambió desde entonces.
     desactualizado: conMembresia && !!r.guardado.manual_md && !alDia,
@@ -158,7 +160,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Primero arma tu manual." }, { status: 400 });
     }
     try {
-      const manual = await adjuntarFotos(sinFotos(guardado), favoritas);
+      const manual = await adjuntarFotos(sinFotos(guardado), favoritas, r.datos.edad);
       await supabaseAdmin()
         .from("users")
         .update({ manual_md: JSON.stringify(manual), manual_generado_at: new Date().toISOString() })
@@ -203,7 +205,7 @@ export async function POST(req: Request) {
     const crudo = await generarManual({ ...r.datos, gustos: await gustosDe(r.usuario.id) }, await prendasFavoritas(r.usuario.id));
     // Se filtra ANTES de guardar: lo que queda en manual_md ya es solo
     // lo que de verdad existe en el catálogo, con sus fotos adjuntas.
-    const manual = await adjuntarFotos(crudo, favoritas);
+    const manual = await adjuntarFotos(crudo, favoritas, r.datos.edad);
     await supabaseAdmin()
       .from("users")
       .update({

@@ -12,6 +12,7 @@ import {
   type ProductoTienda,
 } from "./catalogo-tiendas";
 import type { RangoEdad } from "@/types";
+import { cuidarEdad, esJuvenil, reglaDeEdad } from "./edad-prendas";
 import { anotarConsumo } from "./costos";
 import { tendenciasParaElManual } from "./tendencias";
 
@@ -202,7 +203,8 @@ export function expediente(d: DatosManual): string {
   }
 
   if (d.edad) {
-    partes.push(`## SU EDAD: ${RANGOS_EDAD_LABEL[d.edad]}`);
+    partes.push(`## SU EDAD: ${RANGOS_EDAD_LABEL[d.edad]}
+${reglaDeEdad(d.edad)}`);
   }
 
   if (d.silueta) {
@@ -300,7 +302,7 @@ REGLAS:
 
 10. CADA OUTFIT TIENE QUE SER COHERENTE EN COLOR: decide una paleta de 2-3 colores que se vean bien juntos (para su piel/cabello) y repártela entre las prendas — un color base, uno de apoyo, y como mucho un acento.
 
-11. TEN EN CUENTA SU EDAD para que cada prenda se sienta acorde a su momento de vida. No se trata de "vestir mayor" o "vestir joven": ajusta el detalle (proporción, estampado, tela), no la calidad de la asesoría.
+11. TEN EN CUENTA SU EDAD para que cada prenda se sienta acorde a su momento de vida, y sigue la regla que viene en "SU EDAD" (por ejemplo, desde los 35: nada de tops cortos ni jeans de tiro bajo). No se trata de "vestir mayor" o "vestir joven": ajusta el detalle (proporción, estampado, tela, tiro, largo), no la calidad de la asesoría.
 
 12. PRENDAS QUE SE BUSCAN EN TIENDAS (estilo, outfits, básicos): tipo y color SOLO de las listas permitidas del esquema — son los nombres con que las tiendas titulan sus prendas; con otros nombres no se encuentran. Si el matiz no está (ej. "blanco roto"), usa el más cercano ("marfil"). El denim es una tela, no un color: un jean va con color "azul". rasgos: 2 a 4 palabras o frases MUY cortas (ej. ["midi", "manga larga", "lino"]). Pide siempre más candidatas de las que se van a mostrar: algunas no van a existir en las tiendas.
 
@@ -485,6 +487,29 @@ function textoDe(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
+/** La prenda en texto, para revisar la edad: tipo, color y rasgos. */
+const textoPrenda = (p: PrendaManual) => [p.tipo, p.color, ...(p.rasgos ?? [])].join(" ");
+
+/**
+ * Un manual ya guardado, sin lo que no va con su edad (las prendas y sus
+ * fotos). Para los manuales armados antes de esta regla.
+ */
+export function manualDeSuEdad<M extends ManualListo>(m: M | null, edad: RangoEdad | string | null | undefined): M | null {
+  if (!m || !cuidarEdad(edad)) return m;
+  const va = (p: PrendaManual & { fotos?: ProductoTienda[] }) => !esJuvenil(textoPrenda(p));
+  const fotosBien = <T extends { fotos?: ProductoTienda[] }>(p: T): T =>
+    p.fotos ? { ...p, fotos: p.fotos.filter((f) => !esJuvenil(f.titulo)) } : p;
+  const lista = <T extends PrendaManual & { fotos?: ProductoTienda[] }>(l: T[] | undefined) =>
+    (l ?? []).filter(va).map(fotosBien).filter((p) => !p.fotos || p.fotos.length > 0);
+  return {
+    ...m,
+    estilo: lista(m.estilo),
+    basicos: lista(m.basicos),
+    prendasClave: m.prendasClave ? lista(m.prendasClave) : m.prendasClave,
+    outfits: m.outfits.map((o) => ({ ...o, prendas: lista(o.prendas) })).filter((o) => o.prendas.length >= 2),
+  };
+}
+
 export async function generarManual(
   d: DatosManual,
   closet: PrendaDelClosetManual[] = []
@@ -600,21 +625,40 @@ export type ManualListo = {
   prendasClave?: PrendaClaveLista[];
 };
 
-async function fotosPara(p: PrendaManual, maximo: number, favoritas: string[]): Promise<ProductoTienda[]> {
+async function fotosPara(p: PrendaManual, maximo: number, favoritas: string[], cuidar = false): Promise<ProductoTienda[]> {
   try {
     // Las marcas favoritas salen primero y se completa con las demás.
-    return await buscarConFavoritasPrimero({ tipo: p.tipo, color: p.color || null, rasgos: p.rasgos }, maximo, favoritas);
+    // Cuidando la edad: se piden de más y se quitan las de tiro bajo,
+    // crop, etc. (lib/edad-prendas).
+    const fotos = await buscarConFavoritasPrimero(
+      { tipo: p.tipo, color: p.color || null, rasgos: p.rasgos },
+      cuidar ? maximo + 4 : maximo,
+      favoritas
+    );
+    return (cuidar ? fotos.filter((f) => !esJuvenil(f.titulo)) : fotos).slice(0, maximo);
   } catch (e) {
     console.warn("[manual] no se pudo buscar en catálogo:", p.tipo, e);
     return [];
   }
 }
 
-export async function adjuntarFotos(manual: ManualGenerado, favoritas: string[] = []): Promise<ManualListo> {
+export async function adjuntarFotos(
+  manual: ManualGenerado,
+  favoritas: string[] = [],
+  edad: RangoEdad | null = null
+): Promise<ManualListo> {
+  const cuidar = cuidarEdad(edad);
+  const deSuEdad = <T extends PrendaManual>(l: T[]) => (cuidar ? l.filter((p) => !esJuvenil(textoPrenda(p))) : l);
+  manual = {
+    ...manual,
+    outfits: manual.outfits.map((o) => ({ ...o, prendas: deSuEdad(o.prendas) })),
+    estilo: deSuEdad(manual.estilo),
+    basicos: deSuEdad(manual.basicos),
+  };
   const [outfits, estilo, basicos] = await Promise.all([
     Promise.all(
       manual.outfits.map(async (o) => {
-        const conFotos = await Promise.all(o.prendas.map(async (p) => ({ ...p, fotos: await fotosPara(p, 2, favoritas) })));
+        const conFotos = await Promise.all(o.prendas.map(async (p) => ({ ...p, fotos: await fotosPara(p, 2, favoritas, cuidar) })));
         const prendas = conFotos.filter((p) => p.fotos.length > 0);
         // Menos de dos prendas confirmadas ya no se ve como un outfit —
         // mejor no mostrar ese momento que mostrar una prenda suelta.
@@ -622,8 +666,8 @@ export async function adjuntarFotos(manual: ManualGenerado, favoritas: string[] 
       })
     ),
     // El tablero de su estilo: 4 fotos, una por prenda.
-    Promise.all(manual.estilo.map(async (p) => ({ ...p, fotos: await fotosPara(p, 1, favoritas) }))),
-    Promise.all(manual.basicos.map(async (p) => ({ ...p, fotos: await fotosPara(p, 2, favoritas) }))),
+    Promise.all(manual.estilo.map(async (p) => ({ ...p, fotos: await fotosPara(p, 1, favoritas, cuidar) }))),
+    Promise.all(manual.basicos.map(async (p) => ({ ...p, fotos: await fotosPara(p, 2, favoritas, cuidar) }))),
   ]);
 
   return {

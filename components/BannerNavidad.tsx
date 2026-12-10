@@ -45,7 +45,7 @@ const OTROS: Mensaje[] = [
 /** Su siguiente paso. */
 function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
   if (!conCuenta)
-    return { id: "registro", texto: "Crea tu cuenta gratis: te avisamos cuando baje lo que te gusta", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
+    return { id: "registro", texto: "Crea tu cuenta gratis y te avisamos cuando baje", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
   if (estado && estado.falta.length > 0) {
     const f = estado.falta[0];
     return { id: "perfil", texto: `Te falta ${f.texto}: un minuto y te conocemos mejor`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-5.jpg" };
@@ -174,6 +174,14 @@ export default function BannerNavidad() {
           </div>
         </div>
         <div className="min-w-0 flex-1">
+          {/* El mensaje de temporada (Juliana, diciembre de 2026). */}
+          {navidad && (
+            <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-rosa-600 sm:text-xs [&>svg]:shrink-0">
+              <Estrella className="h-2.5 w-2.5 text-[#c84b5b]/70" />
+              <span className="min-w-0 leading-tight">Tu corazón y tu imagen renovados en esta Navidad</span>
+              <Estrella className="h-2.5 w-2.5 text-[#5b8f6a]/70" />
+            </p>
+          )}
           <div className="overflow-hidden">
             <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>
               {mensajes.map((m, k) => {

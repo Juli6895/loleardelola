@@ -155,6 +155,8 @@ export const EVENTOS = [
   // Compartir outfits guardados (app/api/compartidos).
   "outfits_compartidos",
   "outfit_reaccion",
+  // "Comprada" en sus prendas con corazón (app/api/seguimientos PATCH).
+  "prenda_comprada",
   "compartidos_visto",
   // "Ya está solucionado": el aviso a quien le falló algo (app/api/admin/errores)
   // y cuándo lo vio en la app (components/AvisoSolucionado).

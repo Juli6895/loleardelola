@@ -16,7 +16,10 @@ import type { Outfit, TiendaInstagram } from "@/types";
 
 type Reaccion = "si" | "no" | null;
 type OutfitCompartido = Outfit & { miReaccion: Reaccion };
-type Persona = { id: string; nombre: string; outfits: OutfitCompartido[] };
+type Prenda = { url: string; titulo: string; tienda: string; imagen: string | null; precio_ultimo: number; precio_inicial: number };
+type Persona = { id: string; nombre: string; outfits: OutfitCompartido[]; prendas?: Prenda[] };
+
+const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
 export default function OutfitsCompartidosPage() {
   useAnotarUnaVez("compartidos_visto");
@@ -65,7 +68,7 @@ export default function OutfitsCompartidosPage() {
 
   return (
     <div className="space-y-10">
-      <EncabezadoSeccion titulo="Outfits" destacado="compartidos" frase="Los looks que tus amigas guardaron y te compartieron." />
+      <EncabezadoSeccion titulo="Outfits" destacado="compartidos" frase="Los looks y las prendas que tus amigas guardaron y te compartieron." />
 
       <p>
         <Link href="/mis-outfits" className="text-sm font-medium text-rosa-600 underline-offset-2 hover:underline">
@@ -98,9 +101,32 @@ export default function OutfitsCompartidosPage() {
       ) : (
         datos.conmigo.map((p) => (
           <section key={p.id}>
-            <h2 className="font-display text-2xl text-noche">Los outfits de {p.nombre}</h2>
+            <h2 className="font-display text-2xl text-noche">Lo que te compartió {p.nombre}</h2>
+            {(p.prendas?.length ?? 0) > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-noche/50">Sus prendas con corazón</p>
+                <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                  {p.prendas!.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="group block">
+                        <span className="block aspect-[3/4] overflow-hidden rounded-xl bg-rosa-50">
+                          {s.imagen && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={s.imagen} alt="" className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" />
+                          )}
+                        </span>
+                        <span className="mt-1 block truncate text-xs font-medium text-noche">{s.titulo}</span>
+                        <span className="block text-[11px] text-noche/50">
+                          {s.tienda} · <span className={s.precio_ultimo < s.precio_inicial ? "font-semibold text-rosa-600" : ""}>{pesos(s.precio_ultimo)}</span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {p.outfits.length === 0 ? (
-              <p className="mt-3 text-sm text-noche/55">{p.nombre} todavía no ha guardado outfits.</p>
+              (p.prendas?.length ?? 0) === 0 && <p className="mt-3 text-sm text-noche/55">{p.nombre} todavía no ha guardado outfits.</p>
             ) : (
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {p.outfits.map((o) => (

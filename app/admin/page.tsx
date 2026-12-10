@@ -96,6 +96,7 @@ type Datos = {
     tallas: Array<{ talla: string; personas: number }>;
     porEdad: Array<{ edad: string; personas: number; masMeGusta: string; masFavoritas: string; masTallas: string }>;
   };
+  compradas?: Array<{ prenda: string; tienda: string; precio: number; rebajada: boolean; fecha: string; url: string }>;
   actividad: Array<{ dia: string; personas: number; busquedas: number; registros: number; pagos: number }>;
   dinero: { pagosDelMes: number; brutoCop: number; netoEstimadoCop: number };
   costos: Costos;
@@ -305,6 +306,9 @@ export default function AdminPage() {
 
       {/* ---- Me gusta y marcas favoritas, también por edad ---- */}
       <SeccionGustos gustos={datos.gustos} />
+
+      {/* ---- Lo que están comprando ---- */}
+      {datos.compradas && <SeccionCompradas compradas={datos.compradas} />}
 
       {/* ---- Costos ---- */}
       {datos.rentabilidad && <SeccionRentabilidad datos={datos.rentabilidad} />}
@@ -1239,6 +1243,32 @@ function SeccionCuentas({ cuentas }: { cuentas: Datos["cuentas"] }) {
  * las "Mis marcas favoritas" del menú, en total y por el rango de edad
  * que cada quien puso en Mi perfil.
  */
+function SeccionCompradas({ compradas }: { compradas: NonNullable<Datos["compradas"]> }) {
+  const total = compradas.reduce((s, c) => s + (c.precio || 0), 0);
+  return (
+    <Seccion
+      titulo="Lo que están comprando"
+      nota={`Las prendas con corazón que marcaron como "Comprada" en Mis outfits (las últimas 50, sin nombres). Suman ${total.toLocaleString("es-CO")}.`}
+    >
+      {compradas.length === 0 ? (
+        <Vacio>Todavía nadie ha marcado una prenda como comprada.</Vacio>
+      ) : (
+        <Tabla
+          columnas={["Fecha", "Prenda", "Tienda", "Precio"]}
+          filas={compradas.map((c) => [
+            new Date(c.fecha).toLocaleDateString("es-CO", { day: "numeric", month: "short" }),
+            <a key="p" href={c.url} target="_blank" rel="noopener noreferrer" className="text-rosa-600 underline-offset-2 hover:underline">
+              {c.prenda}
+            </a>,
+            c.tienda,
+            `${c.precio.toLocaleString("es-CO")}${c.rebajada ? " (rebajada)" : ""}`,
+          ])}
+        />
+      )}
+    </Seccion>
+  );
+}
+
 function SeccionGustos({ gustos }: { gustos: Datos["gustos"] }) {
   const vacio = <p className="text-sm text-noche/50">Todavía no hay datos.</p>;
   return (

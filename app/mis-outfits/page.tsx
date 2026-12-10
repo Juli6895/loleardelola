@@ -9,14 +9,16 @@ import { fetchConDispositivo } from "@/lib/device-id";
 import type { Outfit, TiendaInstagram } from "@/types";
 import MisAvisos from "@/components/MisAvisos";
 import { useAnotarUnaVez } from "@/lib/use-evento";
-import CompartirOutfits, { type Persona } from "@/components/CompartirOutfits";
+import CompartirOutfits, { type Persona, type PrendaMia } from "@/components/CompartirOutfits";
 import { PulgarAbajo, PulgarArriba } from "@/components/Pulgares";
 
 type Compartidos = {
   conCuenta: boolean;
   listo?: boolean;
+  escoger?: boolean;
+  misPrendas?: PrendaMia[];
   yoComparto: Persona[];
-  conmigo: Array<{ id: string; outfits: unknown[] }>;
+  conmigo: Array<{ id: string; outfits: unknown[]; prendas?: unknown[] }>;
   reacciones: Record<string, { si: number; no: number }>;
 };
 
@@ -89,8 +91,11 @@ export default function MisOutfitsPage() {
           conCuenta={compartidos.conCuenta}
           listo={compartidos.listo !== false}
           yoComparto={compartidos.yoComparto}
-          cuantosConmigo={compartidos.conmigo.reduce((n, p) => n + p.outfits.length, 0)}
+          cuantosConmigo={compartidos.conmigo.reduce((n, p) => n + p.outfits.length + (p.prendas?.length ?? 0), 0)}
           onCambio={cargarCompartidos}
+          escoger={compartidos.escoger !== false}
+          outfits={outfits ?? []}
+          prendas={compartidos.misPrendas ?? []}
         />
       )}
 

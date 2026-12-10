@@ -529,6 +529,21 @@ export async function GET(req: Request) {
     }
     personasPorEdad.set(edad, (personasPorEdad.get(edad) ?? new Set()).add(u.id));
   }
+  // Las que marcaron "Comprada" (supabase/migracion-compartir-escoger-y-comprada.sql).
+  const { data: compradasData } = await sb
+    .from("seguimientos")
+    .select("titulo, tienda, precio_ultimo, precio_inicial, comprada_at, url")
+    .not("comprada_at", "is", null)
+    .order("comprada_at", { ascending: false })
+    .limit(50);
+  const compradas = (compradasData ?? []).map((c: any) => ({
+    prenda: c.titulo as string,
+    tienda: c.tienda as string,
+    precio: c.precio_ultimo as number,
+    rebajada: c.precio_ultimo < c.precio_inicial,
+    fecha: c.comprada_at as string,
+    url: c.url as string,
+  }));
   const RANGOS = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+", SIN_EDAD];
   const gustos = {
     meGusta: ordenar(likesPorComercio)
@@ -951,6 +966,7 @@ export async function GET(req: Request) {
     prendas,
     comerciosVinculados,
     gustos,
+    compradas,
     comerciosExcluidos,
     actividad,
     dinero: {

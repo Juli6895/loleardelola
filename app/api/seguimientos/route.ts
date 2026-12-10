@@ -11,6 +11,8 @@ import { contextoDe, registrar } from "@/lib/eventos";
 // GET    /api/seguimientos            → las prendas que sigue
 // POST   /api/seguimientos  { url, titulo, imagen?, precioCop? } → "Avísame si baja"
 // DELETE /api/seguimientos?url=...    → dejar de seguirla
+// PATCH  /api/seguimientos  { url, comprada: true } → "Comprada": deja de
+//   seguirla y guarda cuándo (seguimientos.comprada_at), para el tablero
 //
 // Con cuenta gratis se pueden dar hasta 3 me gusta, con aviso de rebaja
 // (Juliana, noviembre de 2026). Para más, la membresía. De cuáles se avisa
@@ -126,6 +128,36 @@ export async function POST(req: Request) {
 
   registrar("seguimiento_creado", contextoDe(req, r.usuario.id), { tienda: tienda.dominio });
   return NextResponse.json({ ok: true, precioCop: precio });
+}
+
+export async function PATCH(req: Request) {
+  const r = await cargar(req);
+  if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
+  const body = await req.json().catch(() => null);
+  const url = typeof body?.url === "string" ? body.url : "";
+  if (!url || body?.comprada !== true) return NextResponse.json({ error: "Falta la prenda." }, { status: 400 });
+
+  const sb = supabaseAdmin();
+  const { data: s } = await sb
+    .from("seguimientos")
+    .select("id, titulo, tienda, dominio, precio_inicial, precio_ultimo")
+    .eq("user_id", r.usuario.id)
+    .eq("url", url)
+    .maybeSingle();
+  if (!s) return NextResponse.json({ error: "No encontramos esa prenda." }, { status: 404 });
+  let { error } = await sb.from("seguimientos").update({ activo: false, comprada_at: new Date().toISOString() }).eq("id", s.id);
+  // Sin la migración (supabase/migracion-compartir-escoger-y-comprada.sql)
+  // no está la columna: igual deja de seguirla y queda el evento.
+  if (error) ({ error } = await sb.from("seguimientos").update({ activo: false }).eq("id", s.id));
+  if (error) return NextResponse.json({ error: "No pudimos guardarla. Intenta de nuevo." }, { status: 500 });
+
+  registrar("prenda_comprada", contextoDe(req, r.usuario.id), {
+    tienda: s.dominio,
+    titulo: s.titulo,
+    precio: s.precio_ultimo,
+    bajo: s.precio_ultimo < s.precio_inicial,
+  });
+  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(req: Request) {

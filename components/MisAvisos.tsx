@@ -57,6 +57,21 @@ export default function MisAvisos() {
       .catch(() => setLista([]));
   }, []);
 
+  async function comprada(s: Seguimiento) {
+    const res = await fetchConDispositivo("/api/seguimientos", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: s.url, comprada: true }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      toast.error("No pudimos guardarla. Intenta de nuevo.");
+      return;
+    }
+    setLista((l) => l?.filter((x) => x.url !== s.url) ?? null);
+    marcarSeguida(s.url, false);
+    toast.success("¡Qué bien! La quitamos de tu lista");
+  }
+
   async function dejar(url: string) {
     await fetchConDispositivo(`/api/seguimientos?url=${encodeURIComponent(url)}`, { method: "DELETE" });
     setLista((l) => l?.filter((s) => s.url !== url) ?? null);
@@ -109,12 +124,20 @@ export default function MisAvisos() {
                     {bajo && <span className="text-noche/40"> · la marcaste en {pesos(s.precio_inicial)}</span>}
                   </p>
                 </a>
-                <button
-                  onClick={() => dejar(s.url)}
-                  className="shrink-0 rounded-full border border-rosa-200 px-3 py-1 text-xs text-noche/60 transition hover:border-rosa-400 hover:text-noche"
-                >
-                  Dejar de seguir
-                </button>
+                <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+                  <button
+                    onClick={() => comprada(s)}
+                    className="rounded-full bg-noche px-3 py-1 text-xs font-medium text-white transition hover:bg-rosa-500"
+                  >
+                    Comprada
+                  </button>
+                  <button
+                    onClick={() => dejar(s.url)}
+                    className="rounded-full border border-rosa-200 px-3 py-1 text-xs text-noche/60 transition hover:border-rosa-400 hover:text-noche"
+                  >
+                    Dejar de seguir
+                  </button>
+                </div>
               </li>
             );
           })}

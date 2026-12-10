@@ -119,14 +119,21 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
   const acceso = useAccesoPromos();
   const vista = useVistaPromos();
   const [panelAbierto, setPanelAbierto] = useState(false);
-  useAlAbrirFiltros(useCallback(() => setPanelAbierto(true), []));
+  // "Filtrar marcas" (y "Mis marcas favoritas", ?filtros=1) abre solo la
+  // elección de marcas: todas, favoritas o escoger (Juliana, dic. 2026).
+  const [soloMarcas, setSoloMarcas] = useState(false);
+  const abrirFiltros = useCallback((marcas = false) => {
+    setSoloMarcas(marcas);
+    setPanelAbierto(true);
+  }, []);
+  useAlAbrirFiltros(useCallback(() => abrirFiltros(false), [abrirFiltros]));
   // Desde otra página, la barra trae aquí con ?filtros=1. Se quita de la
   // dirección al abrir: si no, cada vez que recargaba la página le salía
   // otra vez el panel con la lista de marcas.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("filtros") !== "1") return;
-    setPanelAbierto(true);
+    abrirFiltros(true);
     params.delete("filtros");
     const resto = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (resto ? `?${resto}` : ""));
@@ -231,7 +238,7 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
           antes se abrían desde la barra de arriba. */}
       <button
         type="button"
-        onClick={() => setPanelAbierto(true)}
+        onClick={() => abrirFiltros(false)}
         className="flex shrink-0 items-center gap-2 rounded-full border border-rosa-200 bg-white px-4 py-3 text-sm font-medium text-noche transition hover:border-rosa-400"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -243,7 +250,11 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
       </div>
 
       {panelAbierto && (
-        <PanelFiltros onCerrar={cerrarPanel}>
+        <PanelFiltros onCerrar={cerrarPanel} titulo={soloMarcas ? "Marcas" : "Filtros"}>
+          {soloMarcas ? (
+            <FiltroDeMarcas filtro={filtroMarcas} favoritas={favoritas} onCambiar={guardarFiltroMarcas} />
+          ) : (
+          <>
           <Filtros
             facetas={vista === "promos" ? (datos?.facetas ?? null) : facetasDeTodo(datos?.facetas ?? null, seccion)}
             conNumeros={vista === "promos"}
@@ -263,6 +274,8 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
           </div>
           <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-noche/50">Marcas</p>
           <FiltroDeMarcas filtro={filtroMarcas} favoritas={favoritas} onCambiar={guardarFiltroMarcas} />
+          </>
+          )}
         </PanelFiltros>
       )}
 
@@ -272,7 +285,7 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
           favoritas={favoritas}
           filtroMarcas={filtroMarcas}
           filtros={filtros}
-          onEscoger={() => setPanelAbierto(true)}
+          onEscoger={() => abrirFiltros(true)}
           seccion={seccion}
           conPromos={new Set((datos?.marcas ?? []).map((g) => g.dominio))}
         />
@@ -823,7 +836,7 @@ function Tarjeta({ p }: { p: ProductoTienda }) {
  * "Promociones" (ver lib/filtros-promos.ts). Va fijo debajo de la barra:
  * en celular de borde a borde, en computador a la derecha.
  */
-function PanelFiltros({ onCerrar, children }: { onCerrar: () => void; children: React.ReactNode }) {
+function PanelFiltros({ onCerrar, children, titulo = "Filtros" }: { onCerrar: () => void; children: React.ReactNode; titulo?: string }) {
   useEffect(() => {
     const conEsc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", conEsc);
@@ -835,11 +848,11 @@ function PanelFiltros({ onCerrar, children }: { onCerrar: () => void; children: 
       <div className="fixed inset-0 z-30 bg-noche/10" onClick={onCerrar} aria-hidden />
       <div
         role="dialog"
-        aria-label="Filtros"
+        aria-label={titulo}
         className="fixed inset-x-4 top-20 z-40 max-h-[75vh] overflow-y-auto rounded-2xl border border-rosa-100 bg-white p-4 shadow-suave lg:inset-x-auto lg:right-8 lg:w-[30rem]"
       >
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-sm font-semibold text-noche">Filtros</p>
+          <p className="text-sm font-semibold text-noche">{titulo}</p>
           <button type="button" onClick={onCerrar} className="text-xs text-noche/50 underline">
             Listo
           </button>

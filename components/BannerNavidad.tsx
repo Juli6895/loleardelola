@@ -7,6 +7,7 @@ import { useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
 import { HREF_LOLA } from "@/lib/secciones";
 import { fetchConDispositivo } from "@/lib/device-id";
+import { useSeguimientos } from "@/lib/use-avisos";
 
 export { HREF_LOLA };
 
@@ -40,7 +41,13 @@ const OTROS: Mensaje[] = [
   { id: "colorimetria", texto: "Descubre gratis los colores que te iluminan", boton: "Mi colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
   { id: "buscar", texto: "Sube un outfit y te decimos dónde comprarlo", boton: "Buscar", href: "/buscar", foto: "/banner/look-4.jpg" },
   { id: "tendencias", texto: "Mira las tendencias 2027", boton: "Ver tendencias", href: "/tendencias", foto: "/banner/look-2.jpg" },
+  { id: "closet", texto: "Sube tus prendas y mira cómo combinarlas", boton: "Mi clóset", href: "/mi-closet", foto: "/banner/look-6.jpg" },
 ];
+
+// Sus favoritas (las de corazón): si tiene, a ver cuál bajó; si no, que empiece.
+const FAVORITAS: Mensaje = { id: "favoritas", texto: "Revisa tus favoritas: mira cuál bajó de precio", boton: "Mis favoritas", href: "/mis-outfits", foto: "/banner/look-8.jpg" };
+const SIN_FAVORITAS: Mensaje = { id: "favoritas", texto: "Aún no tienes favoritas: dale corazón a una prenda", boton: "Ver promociones", href: "/", foto: "/banner/look-8.jpg" };
+// Cada foto sale una sola vez: las del siguiente paso no repiten las de abajo.
 
 // Lo que falta del perfil, corto para que quepa (lib/requisitos-lola).
 const CORTO: Record<string, string> = {
@@ -59,12 +66,12 @@ function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
     return { id: "registro", texto: "Crea tu cuenta y te avisamos cuando baje", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
   if (estado && estado.falta.length > 0) {
     const f = estado.falta[0];
-    return { id: "perfil", texto: `Completa tu perfil con ${CORTO[f.campo] ?? f.texto}`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-5.jpg" };
+    return { id: "perfil", texto: `Completa tu perfil con ${CORTO[f.campo] ?? f.texto}`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-3.jpg" };
   }
   if (estado && !estado.conMembresia)
     return { id: "membresia", texto: "Activa tu manual de estilo y a Lola", boton: "Ver la membresía", href: "/membresia", foto: "/banner/look-1.jpg" };
   if (estado && estado.tieneManual === false)
-    return { id: "manual", texto: "Tu manual de estilo te espera", boton: "Ver mi manual", href: "/manual", foto: "/banner/look-7.jpg" };
+    return { id: "manual", texto: "Tu manual de estilo te espera", boton: "Ver mi manual", href: "/manual", foto: "/banner/look-1.jpg" };
   return { id: "lola", texto: "Pídele a Lola tu próximo look", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" };
 }
 
@@ -105,6 +112,7 @@ export default function BannerNavidad() {
   const pathname = usePathname() ?? "/";
   const { usuario, cargando } = useUsuario();
   const conCuenta = !!usuario?.conSesion;
+  const favoritas = useSeguimientos();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [i, setI] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -130,8 +138,12 @@ export default function BannerNavidad() {
   // de la página en que está.
   const listo = !cargando && (!conCuenta || !!estado);
   const paso = listo ? siguientePaso(conCuenta, estado) : null;
-  const aqui = (m: Mensaje) => m.href.split("#")[0] === pathname;
-  const mensajes = paso ? [paso, ...OTROS.filter((m) => m.id !== paso.id)].filter((m) => !aqui(m)) : [];
+  // Las que llevan a Promociones ("/") sí salen en Promociones: son las del corazón.
+  const aqui = (m: Mensaje) => m.href !== "/" && m.href.split("#")[0] === pathname;
+  // Con favoritas: el de corazón y, al final, el de revisarlas. Sin
+  // favoritas, el de "aún no tienes" ocupa el lugar del de corazón.
+  const otros = favoritas.urls.size > 0 ? [...OTROS, FAVORITAS] : [SIN_FAVORITAS, ...OTROS.slice(1)];
+  const mensajes = paso ? [paso, ...otros.filter((m) => m.id !== paso.id)].filter((m) => !aqui(m)) : [];
   const n = mensajes.length;
 
   useEffect(() => {

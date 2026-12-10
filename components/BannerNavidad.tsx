@@ -35,29 +35,40 @@ const CADA_MS = 5000;
 
 // Los que rotan después de su siguiente paso.
 const OTROS: Mensaje[] = [
-  { id: "corazon", texto: "Dale corazón a tu prenda y te avisamos cuando baje", boton: "Ver promociones", href: "/", foto: "/banner/look-7.jpg" },
-  { id: "lola", texto: "Habla con Lola, tu asesora: te dice qué ponerte", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" },
-  { id: "colorimetria", texto: "Descubre gratis los colores que te iluminan la cara", boton: "Mi colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
-  { id: "buscar", texto: "Sube la foto de un outfit y te decimos dónde comprarlo", boton: "Buscar", href: "/buscar", foto: "/banner/look-4.jpg" },
+  { id: "corazon", texto: "Dale corazón y te avisamos cuando baje", boton: "Ver promociones", href: "/", foto: "/banner/look-7.jpg" },
+  { id: "lola", texto: "Lola, tu asesora, te dice qué ponerte", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" },
+  { id: "colorimetria", texto: "Descubre gratis los colores que te iluminan", boton: "Mi colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
+  { id: "buscar", texto: "Sube un outfit y te decimos dónde comprarlo", boton: "Buscar", href: "/buscar", foto: "/banner/look-4.jpg" },
   { id: "tendencias", texto: "Mira las tendencias 2027", boton: "Ver tendencias", href: "/tendencias", foto: "/banner/look-2.jpg" },
 ];
+
+// Lo que falta del perfil, corto para que quepa (lib/requisitos-lola).
+const CORTO: Record<string, string> = {
+  medidas: "tus medidas",
+  piel: "tu tono de piel",
+  cabello: "tu color de cabello",
+  subtono: "tu colorimetría",
+  edad: "tu edad",
+  proyeccion: "lo que quieres proyectar",
+  personalidad: "tu estilo",
+};
 
 /** Su siguiente paso. */
 function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
   if (!conCuenta)
-    return { id: "registro", texto: "Crea tu cuenta gratis y te avisamos cuando baje", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
+    return { id: "registro", texto: "Crea tu cuenta y te avisamos cuando baje", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
   if (estado && estado.falta.length > 0) {
     const f = estado.falta[0];
-    return { id: "perfil", texto: `Te falta ${f.texto}: un minuto y te conocemos mejor`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-5.jpg" };
+    return { id: "perfil", texto: `Completa tu perfil con ${CORTO[f.campo] ?? f.texto}`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-5.jpg" };
   }
   if (estado && !estado.conMembresia)
-    return { id: "membresia", texto: "Tu perfil está listo: activa tu manual de estilo y a Lola", boton: "Ver la membresía", href: "/membresia", foto: "/banner/look-1.jpg" };
+    return { id: "membresia", texto: "Activa tu manual de estilo y a Lola", boton: "Ver la membresía", href: "/membresia", foto: "/banner/look-1.jpg" };
   if (estado && estado.tieneManual === false)
-    return { id: "manual", texto: "Tu manual de estilo te espera: qué te favorece y cómo combinarlo", boton: "Ver mi manual", href: "/manual", foto: "/banner/look-7.jpg" };
-  return { id: "lola", texto: "Pídele a Lola tu próximo look, desde tu manual", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" };
+    return { id: "manual", texto: "Tu manual de estilo te espera", boton: "Ver mi manual", href: "/manual", foto: "/banner/look-7.jpg" };
+  return { id: "lola", texto: "Pídele a Lola tu próximo look", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" };
 }
 
-type Estado = { conMembresia: boolean; falta: Array<{ texto: string; ancla: string }>; tieneManual?: boolean };
+type Estado = { conMembresia: boolean; falta: Array<{ campo: string; texto: string; ancla: string }>; tieneManual?: boolean };
 
 function esTemporadaNavidena(hoy = new Date()): boolean {
   return hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6);
@@ -196,7 +207,11 @@ export default function BannerNavidad() {
                     className="group flex w-full shrink-0 items-center gap-3 pr-1"
                   >
                     <span className="line-clamp-2 min-w-0 flex-1 font-display text-[15px] leading-snug sm:text-xl">{m.texto}</span>
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-noche px-3 py-1.5 text-xs font-medium text-white transition group-hover:bg-rosa-500 sm:px-5 sm:py-2.5 sm:text-sm">
+                    {/* En el celular, una flecha: así la frase tiene espacio. */}
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-noche text-sm text-white transition group-hover:bg-rosa-500 sm:hidden">
+                      →
+                    </span>
+                    <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-noche px-5 py-2.5 text-sm font-medium text-white transition group-hover:bg-rosa-500 sm:inline">
                       {m.boton}
                     </span>
                   </Link>

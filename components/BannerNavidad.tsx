@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUsuario } from "@/lib/use-usuario";
 import { anotar } from "@/lib/use-evento";
 import { HREF_LOLA } from "@/lib/secciones";
@@ -20,18 +20,27 @@ export { HREF_LOLA };
 // rojas, verdes, azules y plateadas, y estrellitas plateadas.
 // =====================================================================
 
-// Antes eran 9 mensajes que rotaban (diciembre de 2026). Desde la Fase 1
-// de la propuesta de experiencia es UNO: su siguiente paso en la ruta de
-// estilo (Conócete → Tu manual → Lola → Compra), según lo que ya hizo.
-// Se puede cerrar (vuelve en la próxima visita).
+// Fase 1 de la propuesta de experiencia (diciembre de 2026): el primer
+// mensaje es su siguiente paso en la ruta de estilo (Conócete → Tu manual
+// → Lola → Compra), según lo que ya hizo; después rotan unos pocos más,
+// cada 5 segundos (Juliana: "el banner no se está moviendo, y quítale la
+// x"). Sin botón de cerrar.
 
 // Se deja por compatibilidad: ya nadie lo escucha.
 export const ABRIR_MARCAS = "loleardelola:abrir-marcas";
 
 type Mensaje = { id: string; texto: string; boton: string; href: string; foto: string };
 
-const LLAVE_CERRADO = "banner_cerrado";
-const PRIMERO = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const CADA_MS = 5000;
+
+// Los que rotan después de su siguiente paso.
+const OTROS: Mensaje[] = [
+  { id: "corazon", texto: "Dale corazón a tu prenda y te avisamos cuando baje", boton: "Ver promociones", href: "/", foto: "/banner/look-7.jpg" },
+  { id: "lola", texto: "Habla con Lola, tu asesora: te dice qué ponerte", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" },
+  { id: "colorimetria", texto: "Descubre gratis los colores que te iluminan la cara", boton: "Mi colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
+  { id: "buscar", texto: "Sube la foto de un outfit y te decimos dónde comprarlo", boton: "Buscar", href: "/buscar", foto: "/banner/look-4.jpg" },
+  { id: "tendencias", texto: "Mira las tendencias 2027", boton: "Ver tendencias", href: "/tendencias", foto: "/banner/look-2.jpg" },
+];
 
 /** Su siguiente paso. */
 function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
@@ -82,19 +91,15 @@ function Estrella({ className = "" }: { className?: string }) {
 }
 
 export default function BannerNavidad() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const { usuario, cargando } = useUsuario();
   const conCuenta = !!usuario?.conSesion;
   const [estado, setEstado] = useState<Estado | null>(null);
-  const [cerrado, setCerrado] = useState(false);
+  const [i, setI] = useState(0);
+  const [pausado, setPausado] = useState(false);
   // La fecha se mira en el navegador (el servidor puede estar en otro día).
   const [navidad, setNavidad] = useState(false);
-  useEffect(() => {
-    setNavidad(esTemporadaNavidena());
-    try {
-      setCerrado(sessionStorage.getItem(LLAVE_CERRADO) === "1");
-    } catch {}
-  }, []);
+  useEffect(() => setNavidad(esTemporadaNavidena()), []);
 
   // Con cuenta: qué le falta (perfil, membresía, manual).
   useEffect(() => {
@@ -110,53 +115,102 @@ export default function BannerNavidad() {
     // Se vuelve a mirar al cambiar de página: puede que acabe de llenar algo.
   }, [conCuenta, pathname]);
 
-  if (pathname?.startsWith("/admin") || cerrado || cargando) return null;
-  if (conCuenta && !estado) return null;
-  const m = siguientePaso(conCuenta, estado);
-  // En la página del paso no se muestra (ya está ahí).
-  if (pathname === m.href.split("#")[0]) return null;
+  // Primero su siguiente paso; después los otros, sin repetir y sin el
+  // de la página en que está.
+  const listo = !cargando && (!conCuenta || !!estado);
+  const paso = listo ? siguientePaso(conCuenta, estado) : null;
+  const aqui = (m: Mensaje) => m.href.split("#")[0] === pathname;
+  const mensajes = paso ? [paso, ...OTROS.filter((m) => m.id !== paso.id)].filter((m) => !aqui(m)) : [];
+  const n = mensajes.length;
 
-  const cerrar = () => {
-    setCerrado(true);
-    anotar("banner_cerrado", { mensaje: m.id });
-    try {
-      sessionStorage.setItem(LLAVE_CERRADO, "1");
-    } catch {}
-  };
+  useEffect(() => {
+    if (pausado || n < 2) return;
+    const t = setInterval(() => setI((x) => (x + 1) % n), CADA_MS);
+    return () => clearInterval(t);
+  }, [pausado, n]);
+
+  // En celular se puede pasar con el dedo.
+  const inicioX = useRef<number | null>(null);
+  const ir = (k: number) => setI(((k % n) + n) % n);
+
+  if (pathname.startsWith("/admin") || n === 0) return null;
+  const actual = i % n;
 
   return (
     <section
-      aria-label="Tu siguiente paso"
+      aria-label="Novedades de LoleardLola"
       className="relative overflow-hidden border-b border-rosa-100 bg-gradient-to-r from-rosa-100 via-rosa-50 to-white text-noche"
+      onMouseEnter={() => setPausado(true)}
+      onMouseLeave={() => setPausado(false)}
+      onTouchStart={(e) => (inicioX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (inicioX.current === null) return;
+        const dx = e.changedTouches[0].clientX - inicioX.current;
+        if (Math.abs(dx) > 40) ir(actual + (dx < 0 ? 1 : -1));
+        inicioX.current = null;
+      }}
     >
       {navidad && (
         <>
           <Guirnalda />
-          <Estrella className="pointer-events-none absolute right-16 top-4 h-3 w-3 text-[#c7cbd1]" />
+          <Estrella className="pointer-events-none absolute right-6 top-4 h-3 w-3 text-[#c7cbd1]" />
           <Estrella className="pointer-events-none absolute right-24 bottom-3 hidden h-2 w-2 text-[#6b8cc4]/50 sm:block" />
         </>
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
-        <div aria-hidden className="relative h-[72px] w-[54px] shrink-0 sm:h-[96px] sm:w-[72px]">
+        <div aria-hidden className="relative h-[84px] w-[63px] shrink-0 sm:h-[104px] sm:w-[78px]">
           <div className="absolute inset-0 rotate-[5deg] rounded-xl bg-rosa-200/70" />
-          <img src={m.foto} alt="" width={72} height={96} className="absolute inset-0 h-full w-full rounded-xl object-cover object-top shadow-suave ring-2 ring-white" />
+          <div className="absolute inset-0 overflow-hidden rounded-xl bg-rosa-100 shadow-suave ring-2 ring-white">
+            {mensajes.map((m, k) => (
+              <img
+                key={m.id}
+                src={m.foto}
+                alt=""
+                width={78}
+                height={104}
+                className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 motion-reduce:transition-none ${k === actual ? "opacity-100" : "opacity-0"}`}
+              />
+            ))}
+          </div>
         </div>
-        <p className="min-w-0 flex-1 font-display text-[15px] leading-snug sm:text-xl">{m.texto}</p>
-        <Link
-          href={m.href}
-          onClick={() => anotar("banner_clic", { mensaje: m.id })}
-          className="shrink-0 whitespace-nowrap rounded-full bg-noche px-4 py-2 text-xs font-medium text-white transition hover:bg-rosa-500 sm:px-5 sm:py-2.5 sm:text-sm"
-        >
-          {m.boton}
-        </Link>
-        <button
-          type="button"
-          onClick={cerrar}
-          aria-label="Cerrar"
-          className="-mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-noche/40 transition hover:bg-white hover:text-noche"
-        >
-          ×
-        </button>
+        <div className="min-w-0 flex-1">
+          <div className="overflow-hidden">
+            <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${actual * 100}%)` }}>
+              {mensajes.map((m, k) => {
+                const activo = k === actual;
+                return (
+                  <Link
+                    key={m.id}
+                    href={m.href}
+                    onClick={() => anotar("banner_clic", { mensaje: m.id })}
+                    aria-hidden={!activo}
+                    tabIndex={activo ? 0 : -1}
+                    className="group flex w-full shrink-0 items-center gap-3 pr-1"
+                  >
+                    <span className="line-clamp-2 min-w-0 flex-1 font-display text-[15px] leading-snug sm:text-xl">{m.texto}</span>
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-noche px-3 py-1.5 text-xs font-medium text-white transition group-hover:bg-rosa-500 sm:px-5 sm:py-2.5 sm:text-sm">
+                      {m.boton}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+          {n > 1 && (
+            <div className="mt-2 flex items-center gap-1.5">
+              {mensajes.map((m, k) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => ir(k)}
+                  aria-label={`Ver mensaje ${k + 1} de ${n}`}
+                  aria-current={k === actual}
+                  className={`h-1.5 rounded-full transition-all ${k === actual ? "w-5 bg-rosa-500" : "w-1.5 bg-rosa-300/70 hover:bg-rosa-400"}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

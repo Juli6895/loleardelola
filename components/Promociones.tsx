@@ -345,7 +345,7 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
 function avisoFiltro(filtro: FiltroMarcas, visibles: string[], vacio: boolean, que: "promociones" | "prendas"): string {
   if (visibles.length === 0) {
     return filtro.modo === "favoritas"
-      ? "Todavía no tienes marcas favoritas: márcalas con el corazón en Mis marcas favoritas del menú. "
+      ? "Todavía no tienes marcas favoritas: márcalas con el corazón en Filtrar marcas, Escoger marcas. "
       : "Desactivaste todas las marcas: escoge alguna en Filtros. ";
   }
   const cuales = filtro.modo === "favoritas" ? "tus favoritas" : "las marcas que escogiste";

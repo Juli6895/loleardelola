@@ -250,7 +250,7 @@ export function FiltroDeMarcas({
       </div>
       <p className="mt-2 text-[11px] text-noche/45">
         {favoritas.length === 0
-          ? "Marca tus favoritas con el corazón en Mis marcas favoritas del menú y salen primero."
+          ? "En Escoger marcas, toca el corazón de las que te gustan: salen primero."
           : "Tus favoritas siempre salen primero."}
       </p>
 
@@ -290,11 +290,19 @@ export function FiltroDeMarcas({
                     {esColombiana(m.dominio) && <BanderaColombia />}
                     {vendeZapatos(m) && <MarcaZapato />}
                   </span>
-                  {fav.has(m.dominio) && (
-                    <span className="text-red-500" title="Favorita">
-                      <Corazon lleno className="h-4 w-4" />
-                    </span>
-                  )}
+                  {/* El corazón marca la favorita (desde la Fase 1 no hay otro lugar). */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      alternarFavorita(favoritas, m.dominio);
+                    }}
+                    aria-pressed={fav.has(m.dominio)}
+                    aria-label={`${fav.has(m.dominio) ? "Quitar" : "Marcar"} ${m.nombre} como favorita`}
+                    className={`shrink-0 p-1 ${fav.has(m.dominio) ? "text-red-500" : "text-noche/30 hover:text-red-400"}`}
+                  >
+                    <Corazon lleno={fav.has(m.dominio)} className="h-4 w-4" />
+                  </button>
                 </label>
               </li>
             ))}

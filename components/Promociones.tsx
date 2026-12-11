@@ -305,6 +305,15 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         </p>
       )}
 
+      {/* "Filtrar marcas" también en Solo promociones (Juliana, dic. 2026). */}
+      {vista === "promos" && marcasVisibles === null && (
+        <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
+          {favoritas.length > 0 ? "Todas las marcas, con tus favoritas primero. " : "Estás viendo todas las marcas. "}
+          <button type="button" onClick={() => abrirFiltros(true)} className="font-medium text-rosa-600 underline-offset-2 hover:underline">
+            Filtrar marcas
+          </button>
+        </p>
+      )}
       {vista === "promos" && marcasVisibles !== null && (
         <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
           {avisoFiltro(filtroMarcas, marcasVisibles, !!vacio, "promociones")}
@@ -313,6 +322,10 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
             const sinHoy = marcasVisibles.filter((d) => !conPromos.has(d)).map((d) => nombres.get(d) ?? d);
             return sinHoy.length > 0 ? `Hoy no hay promociones de ${sinHoy.join(", ")}. ` : null;
           })()}
+          <button type="button" onClick={() => abrirFiltros(true)} className="font-medium text-rosa-600 underline-offset-2 hover:underline">
+            Filtrar marcas
+          </button>
+          {" · "}
           <button
             type="button"
             onClick={() => guardarFiltroMarcas({ modo: "todas" })}

@@ -316,7 +316,6 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
       {/* "Filtrar marcas" también en Solo promociones (Juliana, dic. 2026). */}
       {vista === "promos" && marcasVisibles === null && (
         <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
-          {favoritas.length > 0 ? "Todas las marcas, con tus favoritas primero. " : "Estás viendo todas las marcas. "}
           <button type="button" onClick={() => abrirFiltros(true)} className="font-medium text-rosa-600 underline-offset-2 hover:underline">
             Filtrar marcas
           </button>
@@ -324,12 +323,7 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
       )}
       {vista === "promos" && marcasVisibles !== null && (
         <p className="rounded-xl bg-rosa-50/70 px-4 py-2.5 text-sm text-noche/70">
-          {avisoFiltro(filtroMarcas, marcasVisibles, !!vacio, "promociones")}
-          {datos && !vacio && marcasVisibles.length > 0 && (() => {
-            const conPromos = new Set(datos.marcas.map((g) => g.dominio));
-            const sinHoy = marcasVisibles.filter((d) => !conPromos.has(d)).map((d) => nombres.get(d) ?? d);
-            return sinHoy.length > 0 ? `Hoy no hay promociones de ${sinHoy.join(", ")}. ` : null;
-          })()}
+          {/* Solo los dos botones (Juliana, dic. 2026): sin el texto de qué marcas hay o no hay. */}
           <button type="button" onClick={() => abrirFiltros(true)} className="font-medium text-rosa-600 underline-offset-2 hover:underline">
             Filtrar marcas
           </button>

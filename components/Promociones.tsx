@@ -206,6 +206,14 @@ export default function Promociones({ tipos = [], seccion = "ropa" }: { tipos?: 
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {acceso && acceso.plan !== "membresia" && acceso.hasta && <QuedaPrueba hasta={acceso.hasta} />}
+          {/* Tendencias, con su botón (Juliana, dic. 2026: quedó sin botón con el menú de 4 pestañas). */}
+          <Link
+            href="/tendencias"
+            onClick={() => anotar("servicio_clic", { servicio: "Tendencias", desde: "promociones" })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-rosa-200 bg-white px-4 py-2 text-sm font-medium text-noche transition hover:border-rosa-400 hover:bg-rosa-50"
+          >
+            <span aria-hidden>✦</span> Tendencias 2027
+          </Link>
         </div>
       </div>
 

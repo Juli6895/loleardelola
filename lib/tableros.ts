@@ -67,6 +67,41 @@ export const TABLEROS: Tablero[] = [
       },
     ],
   },
+  {
+    slug: "look-cena",
+    titulo: "Flecos, flores y botas",
+    frase: "Camiseta negra con flecos, falda estampada y botas vaqueras: para la cena de Navidad.",
+    modelo: { foto: "/tableros/look-cena/modelo.jpg", alt: "Modelo con camiseta negra de flecos, falda estampada de flores y botas vaqueras, en una cena de Navidad" },
+    prendas: [
+      {
+        titulo: "Camiseta negra flecos",
+        tienda: "Gracies",
+        dominio: "gracies.com.co",
+        url: "https://gracies.com.co/products/camiseta-negra-flecos",
+        foto: "/tableros/look-cena/camiseta.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0739/6379/8845/files/WhatsAppImage2026-10-24at11.44.45AM_1.jpg?v=1795999886",
+        precioCop: 109000,
+      },
+      {
+        titulo: "Falda Elvira",
+        tienda: "Eléntari",
+        dominio: "elentari.co",
+        url: "https://elentari.co/products/falda-elvira-negra",
+        foto: "/tableros/look-cena/falda.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0597/7967/8372/files/343.jpg?v=1788377970",
+        precioCop: 124900,
+      },
+      {
+        titulo: "Botas Duna",
+        tienda: "Inmaculada VJ",
+        dominio: "inmaculadavj.com",
+        url: "https://inmaculadavj.com/products/botas-duna",
+        foto: "/tableros/look-cena/botas.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0671/9628/9197/files/44ECD472-A95D-494C-956C-3221CF9B2DA1.jpg?v=1788402290",
+        precioCop: 598000,
+      },
+    ],
+  },
 ];
 
 export const tableroPorSlug = (slug: string) => TABLEROS.find((t) => t.slug === slug) ?? null;

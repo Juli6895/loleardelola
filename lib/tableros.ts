@@ -35,8 +35,8 @@ export const TABLEROS: Tablero[] = [
   {
     slug: "look-olesia",
     titulo: "Lunares, jean y brillo",
-    frase: "Una blusa de lunares con falda de jean y botines con brillo.",
-    modelo: { foto: "/tableros/look-olesia/modelo.jpg", alt: "Modelo con la blusa Olesia de lunares y jean" },
+    frase: "Blusa de lunares, falda de jean y botines con brillo: un look para la Navidad.",
+    modelo: { foto: "/tableros/look-olesia/modelo.jpg", alt: "Modelo con la blusa de lunares, la falda de jean y los botines con brillo, en una sala con árbol de Navidad" },
     prendas: [
       {
         titulo: "Blusa Olesia",

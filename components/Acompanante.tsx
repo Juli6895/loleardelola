@@ -37,7 +37,7 @@ const CONSEJOS: Consejo[] = [
   },
   {
     id: "tendencias",
-    texto: "¿Ya viste lo que viene? Conoce las tendencias 2026 y 2027.",
+    texto: "¿Ya viste lo que viene? Conoce las tendencias 2027.",
     enlace: "Ver tendencias",
     href: "/tendencias",
   },

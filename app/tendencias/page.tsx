@@ -6,12 +6,14 @@ import TableroLook from "@/components/TableroLook";
 import { ACTUALIZADO, TENDENCIAS, type AnoDeTendencias } from "@/lib/tendencias";
 import { TABLEROS } from "@/lib/tableros";
 
-// Tendencias 2026 y 2027: colores, prendas y estéticas de la temporada.
-// Los datos viven en lib/tendencias.ts, que también usa el manual de estilo.
+// Tendencias 2027: colores, prendas y estéticas de la temporada.
+// Los datos viven en lib/tendencias.ts, que también usa el manual de estilo
+// (2026 se conserva allí, pero no se muestra en la página).
+const VISIBLES = TENDENCIAS.filter((t) => t.ano !== 2026);
 
 export const metadata: Metadata = {
-  title: "Tendencias 2026 y 2027 — LoleardLola",
-  description: "Los colores, las prendas y las estéticas que marcan la moda en 2026 y 2027, de Inexmoda, Pantone y las pasarelas.",
+  title: "Tendencias 2027 — LoleardLola",
+  description: "Los colores, las prendas y las estéticas que marcan la moda en 2027, de Inexmoda, Pantone y las pasarelas.",
 };
 
 function Ano({ t }: { t: AnoDeTendencias }) {
@@ -86,7 +88,7 @@ export default function TendenciasPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <AnotarVista nombre="tendencias_visto" />
-      <EncabezadoSeccion titulo="Tendencias" destacado="2026 y 2027" frase="Los colores, las prendas y las estéticas que vienen, para que sepas qué está pasando en la moda." />
+      <EncabezadoSeccion titulo="Tendencias" destacado="2027" frase="Los colores, las prendas y las estéticas que vienen, para que sepas qué está pasando en la moda." />
 
       <nav className="flex flex-wrap justify-center gap-2" aria-label="Años">
         {TABLEROS.length > 0 && (
@@ -97,7 +99,7 @@ export default function TendenciasPage() {
             Looks
           </a>
         )}
-        {TENDENCIAS.map((t) => (
+        {VISIBLES.map((t) => (
           <a
             key={t.ano}
             href={`#tendencias-${t.ano}`}
@@ -125,7 +127,7 @@ export default function TendenciasPage() {
         </section>
       )}
 
-      {TENDENCIAS.map((t) => (
+      {VISIBLES.map((t) => (
         <Ano key={t.ano} t={t} />
       ))}
 

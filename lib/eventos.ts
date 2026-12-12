@@ -155,6 +155,9 @@ export const EVENTOS = [
   // Compartir outfits guardados (app/api/compartidos).
   "outfits_compartidos",
   "outfit_reaccion",
+  // Tableros de looks (lib/tableros.ts, app/tablero/[slug]).
+  "tablero_visto",
+  "tablero_me_gusta",
   // "Comprada" en sus prendas con corazón (app/api/seguimientos PATCH).
   "prenda_comprada",
   "compartidos_visto",

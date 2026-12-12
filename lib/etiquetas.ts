@@ -42,6 +42,8 @@ export const ETIQUETAS: EtapaEtiquetas[] = [
       { evento: "error_solucionado_visto", cuando: "Ve en la app el aviso de que lo que le falló ya está solucionado (props.clave)" },
       { evento: "compartidos_visto", cuando: "Abre Outfits compartidos conmigo" },
       { evento: "outfit_reaccion", cuando: "Da me gusta o no me gusta a un outfit que le compartieron (props.reaccion)" },
+      { evento: "tablero_visto", cuando: "Abre un tablero de look (props.tablero)" },
+      { evento: "tablero_me_gusta", cuando: "Le da me gusta a un tablero de look (props.tablero)" },
       { evento: "prenda_comprada", cuando: "Marca como comprada una prenda con corazón (props.tienda, props.titulo, props.precio, props.bajo)" },
       { evento: "prenda_voto", cuando: "Da me gusta o no me gusta a una prenda de una combinación del clóset (props.voto, props.tipo, props.color)" },
       { evento: "colorimetria_a_membresia", cuando: "Toca \"Ve a Membresía\" debajo de su colorimetría" },

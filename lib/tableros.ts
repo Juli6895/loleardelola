@@ -1,0 +1,72 @@
+// =====================================================================
+// Tableros de looks (diciembre de 2026, pedido de Juliana): una modelo
+// con su outfit a la derecha y, a la izquierda, las prendas con su
+// comercio. Tocar una prenda lleva a la tienda a comprarla; cada prenda
+// tiene su corazón (avísame si baja, igual que en Promociones) y el
+// tablero en general también tiene su me gusta.
+//
+// Cada tablero se arma a mano: las fotos están en public/tableros/<slug>/
+// y los enlaces y precios salen de la tienda. Para agregar otro, se
+// agrega aquí y queda en /tablero/<slug>.
+// =====================================================================
+
+export type PrendaDelTablero = {
+  titulo: string;
+  tienda: string;
+  dominio: string;
+  /** La página de la prenda en la tienda. */
+  url: string;
+  /** La foto que se ve en el tablero (en public/tableros). */
+  foto: string;
+  /** La foto de la tienda, para la lista de "Te avisamos si bajan". */
+  fotoTienda: string;
+  precioCop: number;
+};
+
+export type Tablero = {
+  slug: string;
+  titulo: string;
+  frase: string;
+  modelo: { foto: string; alt: string };
+  prendas: PrendaDelTablero[];
+};
+
+export const TABLEROS: Tablero[] = [
+  {
+    slug: "look-olesia",
+    titulo: "Lunares, jean y brillo",
+    frase: "Una blusa de lunares con falda de jean y botines con brillo.",
+    modelo: { foto: "/tableros/look-olesia/modelo.jpg", alt: "Modelo con la blusa Olesia de lunares y jean" },
+    prendas: [
+      {
+        titulo: "Blusa Olesia",
+        tienda: "Especia",
+        dominio: "especia.com.co",
+        url: "https://especia.com.co/products/blusa-olesia",
+        foto: "/tableros/look-olesia/blusa.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/1609/0947/files/BT_OLESIA_03.jpg?v=1781017785",
+        precioCop: 291130,
+      },
+      {
+        titulo: "Falda para mujer algodón lyocell",
+        tienda: "Arturo Calle",
+        dominio: "arturocalle.com",
+        url: "https://www.arturocalle.com/falda-para-mujer-algodon-lyocell-58700/p",
+        foto: "/tableros/look-olesia/falda.jpg",
+        fotoTienda: "https://arturocalle.vteximg.com.br/arquivos/ids/975521/MUJER-FALDA-10158700-AZUL-740_1.jpg?v=63932266656367000",
+        precioCop: 135991,
+      },
+      {
+        titulo: "Botines punta fina brillos tacón",
+        tienda: "ELA",
+        dominio: "ela.com.co",
+        url: "https://www.ela.com.co/botines-punta-fina-brillos-tacon-e084903-/p",
+        foto: "/tableros/look-olesia/botin.jpg",
+        fotoTienda: "https://elaco.vteximg.com.br/arquivos/ids/926508/e084903-negro-1.jpg?v=639299399391930000",
+        precioCop: 195930,
+      },
+    ],
+  },
+];
+
+export const tableroPorSlug = (slug: string) => TABLEROS.find((t) => t.slug === slug) ?? null;

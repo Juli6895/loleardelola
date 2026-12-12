@@ -86,14 +86,16 @@ function MeGustaDelTablero({ slug }: { slug: string }) {
   );
 }
 
-export default function TableroLook({ tablero }: { tablero: Tablero }) {
-  useAnotarUnaVez("tablero_visto", { tablero: tablero.slug });
+export default function TableroLook({ tablero, incrustado = false }: { tablero: Tablero; incrustado?: boolean }) {
+  // incrustado: dentro de otra página (Tendencias), donde el título es un h3.
+  useAnotarUnaVez("tablero_visto", { tablero: tablero.slug, desde: incrustado ? "tendencias" : "pagina" });
+  const Titulo = incrustado ? "h3" : "h1";
 
   return (
     <article className="overflow-hidden rounded-3xl border border-rosa-100 bg-white shadow-suave">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rosa-100 px-4 py-3 sm:px-6">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl leading-tight text-noche sm:text-3xl">{tablero.titulo}</h1>
+          <Titulo className="font-display text-2xl leading-tight text-noche sm:text-3xl">{tablero.titulo}</Titulo>
           <p className="text-sm text-noche/60">{tablero.frase}</p>
         </div>
         <MeGustaDelTablero slug={tablero.slug} />

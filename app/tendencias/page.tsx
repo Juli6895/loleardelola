@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import AnotarVista from "@/components/AnotarVista";
 import EncabezadoSeccion from "@/components/EncabezadoSeccion";
+import TableroLook from "@/components/TableroLook";
 import { ACTUALIZADO, TENDENCIAS, type AnoDeTendencias } from "@/lib/tendencias";
+import { TABLEROS } from "@/lib/tableros";
 
 // Tendencias 2026 y 2027: colores, prendas y estéticas de la temporada.
 // Los datos viven en lib/tendencias.ts, que también usa el manual de estilo.
@@ -86,7 +88,15 @@ export default function TendenciasPage() {
       <AnotarVista nombre="tendencias_visto" />
       <EncabezadoSeccion titulo="Tendencias" destacado="2026 y 2027" frase="Los colores, las prendas y las estéticas que vienen, para que sepas qué está pasando en la moda." />
 
-      <nav className="flex justify-center gap-2" aria-label="Años">
+      <nav className="flex flex-wrap justify-center gap-2" aria-label="Años">
+        {TABLEROS.length > 0 && (
+          <a
+            href="#looks"
+            className="rounded-full border border-noche/20 px-5 py-2 text-sm font-medium text-noche transition hover:border-noche hover:bg-noche hover:text-white"
+          >
+            Looks
+          </a>
+        )}
         {TENDENCIAS.map((t) => (
           <a
             key={t.ano}
@@ -97,6 +107,23 @@ export default function TendenciasPage() {
           </a>
         ))}
       </nav>
+
+      {/* Looks armados con prendas de las tiendas (lib/tableros.ts). */}
+      {TABLEROS.length > 0 && (
+        <section id="looks" aria-labelledby="looks-titulo" className="scroll-mt-24 space-y-4">
+          <div className="text-center">
+            <h2 id="looks-titulo" className="font-display text-3xl text-noche">
+              Looks de la <span className="italic text-rosa-500">temporada</span>
+            </h2>
+            <p className="mt-1 text-sm text-noche/60">El outfit completo, con cada prenda y su tienda para comprarla.</p>
+          </div>
+          {TABLEROS.map((tb) => (
+            <div key={tb.slug} className="mx-auto max-w-3xl">
+              <TableroLook tablero={tb} incrustado />
+            </div>
+          ))}
+        </section>
+      )}
 
       {TENDENCIAS.map((t) => (
         <Ano key={t.ano} t={t} />

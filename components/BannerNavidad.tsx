@@ -36,7 +36,7 @@ const CADA_MS = 5000;
 
 // Los que rotan después de su siguiente paso.
 const OTROS: Mensaje[] = [
-  { id: "corazon", texto: "Dale corazón y te avisamos cuando baje", boton: "Ver promociones", href: "/", foto: "/banner/look-7.jpg" },
+  { id: "corazon", texto: "Dale corazón y te avisamos cuando baje de precio", boton: "Ver promociones", href: "/", foto: "/banner/look-7.jpg" },
   { id: "lola", texto: "Lola, tu asesora, te dice qué ponerte", boton: "Hablar con Lola", href: HREF_LOLA, foto: "/banner/lola.jpg" },
   { id: "colorimetria", texto: "Descubre gratis los colores que te iluminan", boton: "Mi colorimetría", href: "/mi-perfil#colorimetria", foto: "/banner/look-5.jpg" },
   { id: "buscar", texto: "Sube un outfit y te decimos dónde comprarlo", boton: "Buscar", href: "/buscar", foto: "/banner/look-4.jpg" },
@@ -63,7 +63,7 @@ const CORTO: Record<string, string> = {
 /** Su siguiente paso. */
 function siguientePaso(conCuenta: boolean, estado: Estado | null): Mensaje {
   if (!conCuenta)
-    return { id: "registro", texto: "Crea tu cuenta y te avisamos cuando baje", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
+    return { id: "registro", texto: "Crea tu cuenta y te avisamos cuando baje de precio", boton: "Crear mi cuenta", href: "/entrar", foto: "/banner/look-3.jpg" };
   if (estado && estado.falta.length > 0) {
     const f = estado.falta[0];
     return { id: "perfil", texto: `Completa tu perfil con ${CORTO[f.campo] ?? f.texto}`, boton: "Completar", href: `/mi-perfil#${f.ancla}`, foto: "/banner/look-3.jpg" };

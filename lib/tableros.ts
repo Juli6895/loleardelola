@@ -33,6 +33,41 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-gonna",
+    titulo: "Un hombro, capas y gamuza",
+    frase: "Camisa de un hombro con volante, falda midi en capas y botas altas de gamuza café: elegante para caminar la ciudad.",
+    modelo: { foto: "/tableros/look-gonna/modelo.jpg", alt: "Modelo con camisa blanca de un hombro, falda midi asimétrica color arena con cordón y botas altas de gamuza café, frente a una vitrina" },
+    prendas: [
+      {
+        titulo: "Camisa Marfil Celina",
+        tienda: "Vida Mía",
+        dominio: "vidamia.co",
+        url: "https://vidamia.co/products/camisa-marfil-celina",
+        foto: "/tableros/look-gonna/camisa.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0490/4357/0850/files/Camisa--Marfil---Celina.jpg?v=1789056091",
+        precioCop: 71200,
+      },
+      {
+        titulo: "Falda midi asimétrica Gonna",
+        tienda: "Jeans and Blouses",
+        dominio: "jeansandblouses.com",
+        url: "https://jeansandblouses.com/products/falda-midi-asimetrica-gonna",
+        foto: "/tableros/look-gonna/falda.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0600/9166/2494/files/PTJ00891200-falda-en-capas-color-arena.png?v=1787945578",
+        precioCop: 112000,
+      },
+      {
+        titulo: "Botas slouchy en cuero gamuzado Honey",
+        tienda: "Vélez",
+        dominio: "velez.com.co",
+        url: "https://www.velez.com.co/botas-1042112-12/p",
+        foto: "/tableros/look-gonna/botas.jpg",
+        fotoTienda: "/tableros/look-gonna/botas.jpg",
+        precioCop: 1019900,
+      },
+    ],
+  },
+  {
     slug: "look-girasol",
     titulo: "Satín amarillo y botas vaqueras",
     frase: "Blazer de satín amarillo con short a juego y botas vaqueras de gamuza: color para salir de día.",

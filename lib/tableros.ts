@@ -33,6 +33,41 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-boho",
+    titulo: "Conjunto boho y botas blancas",
+    frase: "Camisa y pantalón boho de colores con botas texanas blancas: un conjunto para recorrer el centro histórico.",
+    modelo: { foto: "/tableros/look-boho/modelo.jpg", alt: "Modelo con camisa y pantalón boho estampados de colores y botas texanas blancas, en una plaza colonial" },
+    prendas: [
+      {
+        titulo: "Camisa Manga Larga Boho Isadora",
+        tienda: "Vida Mía",
+        dominio: "vidamia.co",
+        url: "https://vidamia.co/products/camisa-manga-larga-boho-isadora",
+        foto: "/tableros/look-boho/camisa.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0490/4357/0850/files/camisa-isadora-boho6.jpg?v=1796076930",
+        precioCop: 178000,
+      },
+      {
+        titulo: "Pantalón Largo Boho Colores Asami",
+        tienda: "Vida Mía",
+        dominio: "vidamia.co",
+        url: "https://vidamia.co/products/pantalon-largo-boho-colores-asami",
+        foto: "/tableros/look-boho/pantalon.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0490/4357/0850/files/pantalon-asami-boho9.jpg?v=1796077279",
+        precioCop: 178000,
+      },
+      {
+        titulo: "Botas Celeste Talco",
+        tienda: "Lola Relola",
+        dominio: "lolarelola.com",
+        url: "https://lolarelola.com/products/botas-celeste-talco",
+        foto: "/tableros/look-boho/botas.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0933/2863/8323/files/Celeste_talcoLateral.jpg?v=1792623253",
+        precioCop: 890000,
+      },
+    ],
+  },
+  {
     slug: "look-judeline",
     titulo: "Vestido blanco y sandalias de color",
     frase: "Vestido largo asimétrico con bordados y sandalias jelly naranja: fresco para un paseo de pueblo.",

@@ -33,6 +33,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-elodia",
+    titulo: "Vestido estampado y taches",
+    frase: "Vestido largo estampado azul con sandalias planas de taches: fresco y con actitud para caminar la ciudad.",
+    modelo: { foto: "/tableros/look-elodia/modelo.jpg", alt: "Modelo con vestido largo blanco estampado en azul y naranja y sandalias negras con taches, caminando por una calle arborizada con su perro" },
+    prendas: [
+      {
+        titulo: "Vestido Elodia Print Azul",
+        tienda: "Nitta Bonita",
+        dominio: "nittabonita.com",
+        url: "https://nittabonita.com/products/vestido-elodia-print-azul-1",
+        foto: "/tableros/look-elodia/vestido.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0802/2769/6922/files/9D7AE50A-0993-4CD8-A6E3-19F36721A770.png?v=1758551099",
+        precioCop: 184000,
+      },
+      {
+        titulo: "Sandalias planas en cuero con taches metálicos",
+        tienda: "Chevignon",
+        dominio: "chevignon.com.co",
+        url: "https://www.chevignon.com.co/sandalias-planas-en-cuero-con-taches-metalicos-para-mujer-269g000-neg194007-1/p",
+        foto: "/tableros/look-elodia/sandalias.jpg",
+        fotoTienda: "/tableros/look-elodia/sandalias.jpg",
+        precioCop: 168249,
+      },
+    ],
+  },
+  {
     slug: "look-flint",
     titulo: "Suéter negro, aladino y botas",
     frase: "Suéter negro sobre camisa blanca, pantalón aladino café y botas altas con taches: abrigado para el campo.",

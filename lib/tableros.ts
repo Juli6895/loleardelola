@@ -33,6 +33,23 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-onix",
+    titulo: "Estampado ónix y denim",
+    frase: "Pantalón ancho estampado blanco y negro con camisa de jean y tenis blancos: cómodo para trabajar afuera.",
+    modelo: { foto: "/tableros/look-onix/modelo.jpg", alt: "Modelo con pantalón ancho estampado blanco y negro, camisa de jean y tenis blancos, trabajando en una terraza con vista a las montañas" },
+    prendas: [
+      {
+        titulo: "Pantalón Cande Onix",
+        tienda: "Nitta Bonita",
+        dominio: "nittabonita.com",
+        url: "https://nittabonita.com/products/pantalon-cande-onix",
+        foto: "/tableros/look-onix/pantalon.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0802/2769/6922/files/00A2072D-956D-4C19-8C42-8010295C42CB.jpg",
+        precioCop: 84500,
+      },
+    ],
+  },
+  {
     slug: "look-boho",
     titulo: "Conjunto boho y botas blancas",
     frase: "Camisa y pantalón boho de colores con botas texanas blancas: un conjunto para recorrer el centro histórico.",

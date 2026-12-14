@@ -33,6 +33,41 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-flint",
+    titulo: "Suéter negro, aladino y botas",
+    frase: "Suéter negro sobre camisa blanca, pantalón aladino café y botas altas con taches: abrigado para el campo.",
+    modelo: { foto: "/tableros/look-flint/modelo.jpg", alt: "Modelo con suéter negro sobre camisa blanca, pantalón aladino café y botas negras con taches, frente a una casa campesina con hortensias" },
+    prendas: [
+      {
+        titulo: "The Flint Suéter",
+        tienda: "Molgoa",
+        dominio: "molgoa.com",
+        url: "https://molgoa.com/products/the-element-sueter-copy",
+        foto: "/tableros/look-flint/sueter.jpg",
+        fotoTienda: "/tableros/look-flint/sueter.jpg",
+        precioCop: 179000,
+      },
+      {
+        titulo: "Pantalón tipo aladino Verdandi",
+        tienda: "Jeans and Blouses",
+        dominio: "jeansandblouses.com",
+        url: "https://jeansandblouses.com/products/pantalon-tipo-aladino-verdandi-1",
+        foto: "/tableros/look-flint/pantalon.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0600/9166/2494/files/PTJ700536-pantalon-con-body.png?v=1779506883",
+        precioCop: 139300,
+      },
+      {
+        titulo: "Botas con correas y taches",
+        tienda: "ELA",
+        dominio: "ela.com.co",
+        url: "https://www.ela.com.co/zapatos/botas",
+        foto: "/tableros/look-flint/botas.jpg",
+        fotoTienda: "/tableros/look-flint/botas.jpg",
+        precioCop: 209230,
+      },
+    ],
+  },
+  {
     slug: "look-oliva",
     titulo: "Lila y verde oliva",
     frase: "Camiseta oversize lila, palazzo calado verde oliva y zuecos de gamuza a juego: cómodo para un día en casa.",

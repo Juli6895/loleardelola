@@ -33,6 +33,41 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-oliva",
+    titulo: "Lila y verde oliva",
+    frase: "Camiseta oversize lila, palazzo calado verde oliva y zuecos de gamuza a juego: cómodo para un día en casa.",
+    modelo: { foto: "/tableros/look-oliva/modelo.jpg", alt: "Modelo con camiseta lila, pantalón palazzo verde oliva calado y zuecos verdes, leyendo en un sofá junto a su perro" },
+    prendas: [
+      {
+        titulo: "Camisetas Oversize",
+        tienda: "Super Lindas",
+        dominio: "superlindas.co",
+        url: "https://superlindas.co/products/camisetas-oversize",
+        foto: "/tableros/look-oliva/camiseta.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0744/8690/7139/files/IMG_2055.jpg?v=1759531289",
+        precioCop: 85000,
+      },
+      {
+        titulo: "Pantalón Palazzo Calado en Contraste Verde Oliva",
+        tienda: "Bybla",
+        dominio: "bybla.com.co",
+        url: "https://www.bybla.com.co/products/pantalon-palazzo-calado-en-contraste-verde-oliva",
+        foto: "/tableros/look-oliva/pantalon.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0476/8972/8155/files/pantalon-palazzo-calado-en-contraste-verde-oliva-1.jpg?v=1795526264",
+        precioCop: 249900,
+      },
+      {
+        titulo: "Zueco Anastacia Oliva",
+        tienda: "Kadosh",
+        dominio: "calzadokadosh.com",
+        url: "https://calzadokadosh.com/products/zueco-anastacia-verde-aceituna",
+        foto: "/tableros/look-oliva/zuecos.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0454/9984/2727/files/35_d58de3bd-2b0f-4946-8dcb-17a9ffafad1c.jpg?v=1750461272",
+        precioCop: 139900,
+      },
+    ],
+  },
+  {
     slug: "look-onix",
     titulo: "Estampado ónix y denim",
     frase: "Pantalón ancho estampado blanco y negro con camisa de jean y tenis blancos: cómodo para trabajar afuera.",

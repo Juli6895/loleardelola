@@ -33,6 +33,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-girasol",
+    titulo: "Satín amarillo y botas vaqueras",
+    frase: "Blazer de satín amarillo con short a juego y botas vaqueras de gamuza: color para salir de día.",
+    modelo: { foto: "/tableros/look-girasol/modelo.jpg", alt: "Modelo con blazer y short de satín amarillo y botas vaqueras de gamuza color arena, en una calle de ladrillo" },
+    prendas: [
+      {
+        titulo: "Blazer Girasol",
+        tienda: "Malva · Alitza García",
+        dominio: "malvaonline.com",
+        url: "https://co.malvaonline.com/products/blazer-girasol",
+        foto: "/tableros/look-girasol/blazer.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0550/3293/8662/files/BLAGIRAYELLOW_1.jpg?v=1769563966",
+        precioCop: 1485000,
+      },
+      {
+        titulo: "Moon Chaser Western Boots",
+        tienda: "Coralina",
+        dominio: "coralina.shop",
+        url: "https://coralina.shop/products/moon-chaser-western-boots",
+        foto: "/tableros/look-girasol/botas.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0695/1197/1034/files/1A98E0F3-5649-4944-8958-B1CE518B3CE6.jpg?v=1781284707",
+        precioCop: 560000,
+      },
+    ],
+  },
+  {
     slug: "look-olesia",
     titulo: "Lunares, jean y brillo",
     frase: "Blusa de lunares, falda de jean y botines con brillo: un look para la Navidad.",

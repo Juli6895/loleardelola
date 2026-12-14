@@ -33,6 +33,41 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-flores",
+    titulo: "Lunares, flores y zuecos",
+    frase: "Blusa halter de lunares, jean con estampado de flores y zuecos de cuero con cadena: mezcla de estampados para el día.",
+    modelo: { foto: "/tableros/look-flores/modelo.jpg", alt: "Modelo con blusa halter negra de lunares, jean azul estampado de flores y zuecos café con cadena, en una tienda de bolsos de cuero" },
+    prendas: [
+      {
+        titulo: "Blusa Olesia",
+        tienda: "Especia",
+        dominio: "especia.com.co",
+        url: "https://especia.com.co/products/blusa-olesia",
+        foto: "/tableros/look-flores/blusa.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/1609/0947/files/BT_OLESIA_03.jpg?v=1781017785",
+        precioCop: 291130,
+      },
+      {
+        titulo: "Jean Estampado Floral con Correa Azul",
+        tienda: "Bybla",
+        dominio: "bybla.com.co",
+        url: "https://www.bybla.com.co/products/jean-estampado-floral-con-correa-azul",
+        foto: "/tableros/look-flores/jean.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0476/8972/8155/files/jean-estampado-floral-con-correa-azul-1.jpg?v=1795499156",
+        precioCop: 399900,
+      },
+      {
+        titulo: "Zueco en cuero café con acabado envejecido y cadena negra",
+        tienda: "Cosmos",
+        dominio: "modacosmos.com",
+        url: "https://modacosmos.com/products/zueco-en-cuero-cafe-107176-cosmos",
+        foto: "/tableros/look-flores/zuecos.jpg",
+        fotoTienda: "https://modacosmos.com/cdn/shop/files/107176CAFE_1.jpg?v=1793135378&width=1200",
+        precioCop: 319900,
+      },
+    ],
+  },
+  {
     slug: "look-gonna",
     titulo: "Un hombro, capas y gamuza",
     frase: "Camisa de un hombro con volante, falda midi en capas y botas altas de gamuza café: elegante para caminar la ciudad.",

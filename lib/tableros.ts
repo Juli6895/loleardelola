@@ -33,6 +33,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-judeline",
+    titulo: "Vestido blanco y sandalias de color",
+    frase: "Vestido largo asimétrico con bordados y sandalias jelly naranja: fresco para un paseo de pueblo.",
+    modelo: { foto: "/tableros/look-judeline/modelo.jpg", alt: "Modelo con vestido largo blanco de un hombro con bordados y sandalias naranja, caminando por una calle de casas de colores" },
+    prendas: [
+      {
+        titulo: "Vestido asimétrico con bordados Judeline",
+        tienda: "Jeans and Blouses",
+        dominio: "jeansandblouses.com",
+        url: "https://jeansandblouses.com/products/vestido-asimetrico-bordados-judeline",
+        foto: "/tableros/look-judeline/vestido.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0600/9166/2494/files/PTJ02351200-vestido-largo-con-textura.png?v=1796250538",
+        precioCop: 200900,
+      },
+      {
+        titulo: "Sandalias Jelly Flip By Aerie",
+        tienda: "American Eagle · Aerie",
+        dominio: "ae.com.co",
+        url: "https://www.ae.com.co/sandalias-jelly-flip-by-aerie-14992390-717/p",
+        foto: "/tableros/look-judeline/sandalias.jpg",
+        fotoTienda: "https://americaneagle.vtexassets.com/arquivos/ids/11873011-800-auto?v=639161031798430000&width=800&height=auto&aspect=true",
+        precioCop: 103920,
+      },
+    ],
+  },
+  {
     slug: "look-flores",
     titulo: "Lunares, flores y zuecos",
     frase: "Blusa halter de lunares, jean con estampado de flores y zuecos de cuero con cadena: mezcla de estampados para el día.",

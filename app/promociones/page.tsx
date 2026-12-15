@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Promociones from "@/components/Promociones";
 import EncabezadoSeccion from "@/components/EncabezadoSeccion";
 import AnotarVista from "@/components/AnotarVista";
+import BannerLooks from "@/components/BannerLooks";
 
 // Promociones en su propia pestaña, la primera del menú (antes iban
 // debajo de la búsqueda). Desde Buscar se llega con ?tipos=vestido|blusa
@@ -27,6 +28,8 @@ export default function PromocionesPage() {
           frase="Dale corazón a tu prenda favorita y te avisamos cuando baje de precio."
         />
       </div>
+      {/* Los looks de la temporada (lib/tableros.ts), en tarjetas verticales. */}
+      <BannerLooks />
       <Suspense fallback={null}>
         <ConTipos />
       </Suspense>

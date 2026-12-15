@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import BotonAvisame from "@/components/BotonAvisame";
 import { fetchConDispositivo } from "@/lib/device-id";
@@ -15,16 +15,38 @@ import type { Tablero } from "@/lib/tableros";
 
 const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
-function MeGustaDelTablero({ slug }: { slug: string }) {
+// compacto: solo el corazón, redondo, para ponerlo encima de una foto
+// (el banner de looks de la página principal).
+export function MeGustaDelTablero({ slug, compacto = false }: { slug: string; compacto?: boolean }) {
   const [estado, setEstado] = useState<{ total: number; mio: boolean; listo: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
+  // En el banner hay muchas tarjetas de lado: el estado se pide solo
+  // cuando la tarjeta se ve, para no gastar el freno de la API (middleware.ts).
+  const ref = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(!compacto);
   useEffect(() => {
+    if (visible || !ref.current || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        setVisible(true);
+        io.disconnect();
+      }
+    });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     fetchConDispositivo(`/api/tableros/me-gusta?slug=${encodeURIComponent(slug)}`)
       .then((r) => r.json())
       .then((j) => setEstado({ total: j.total ?? 0, mio: !!j.mio, listo: j.listo !== false }))
       .catch(() => setEstado({ total: 0, mio: false, listo: true }));
-  }, [slug]);
+  }, [slug, visible]);
 
   async function alTocar() {
     if (ocupado || !estado) return;
@@ -61,6 +83,30 @@ function MeGustaDelTablero({ slug }: { slug: string }) {
   }
 
   const mio = !!estado?.mio;
+  if (compacto) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        onClick={alTocar}
+        aria-pressed={mio}
+        aria-label={mio ? "Quitar el me gusta de este look" : "Me gusta este look"}
+        className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition ${
+          mio ? "text-red-500" : "text-noche/70 hover:text-red-500"
+        } ${ocupado ? "opacity-60" : ""}`}
+      >
+        <svg viewBox="0 0 24 24" fill={mio ? "currentColor" : "none"} className="h-5 w-5" aria-hidden>
+          <path
+            d="M12 20s-7.5-4.6-9.2-9.3C1.7 7.4 3.9 4.5 7 4.5c2 0 3.4 1.2 5 3 1.6-1.8 3-3 5-3 3.1 0 5.3 2.9 4.2 6.2C19.5 15.4 12 20 12 20Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+    );
+  }
   return (
     <button
       type="button"

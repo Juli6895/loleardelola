@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { SQL_GASTOS } from "@/lib/sql-gastos";
+import AdminComercios from "@/components/AdminComercios";
 import type { Rentabilidad } from "@/lib/rentabilidad";
 
 // Tablero de administración. Solo para el correo de administración
@@ -303,6 +304,9 @@ export default function AdminPage() {
 
       {/* ---- Comercios vinculados ---- */}
       <SeccionComercios comercios={datos.comerciosVinculados} excluidos={datos.comerciosExcluidos} />
+
+      {/* ---- Agregar o quitar comercios de la app ---- */}
+      <AdminComercios />
 
       {/* ---- Me gusta y marcas favoritas, también por edad ---- */}
       <SeccionGustos gustos={datos.gustos} />

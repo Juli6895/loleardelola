@@ -10,6 +10,7 @@ import { tiendasConCatalogo } from "@/lib/catalogo-tiendas";
 import { getTiendasInstagram } from "@/lib/tiendas-instagram";
 import { getAllowedMerchants } from "@/lib/merchant-allowlist";
 import { getExcludedMerchants } from "@/lib/merchant-exclusions";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/admin/tablero → todo lo que pinta la página /admin.
 //
@@ -97,6 +98,7 @@ function esError(nombre: string): boolean {
 }
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const permiso = await exigirAdmin(req);
   if (!permiso.ok) {
     return NextResponse.json({ error: permiso.error }, { status: permiso.status });

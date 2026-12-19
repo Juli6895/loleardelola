@@ -31,4 +31,21 @@ export const MARCAS_COLOMBIANAS = new Set([
   "koaj.co",
 ]);
 
-export const esColombiana = (dominio: string) => MARCAS_COLOMBIANAS.has(dominio.replace(/^www\./, ""));
+// Las que se agregan desde la administración con "marca colombiana"
+// marcado: en el servidor las pone lib/comercios-admin.ts; en el
+// navegador, la lista de marcas de /api/config (components/SelectorMarcas).
+const AGREGADAS = new Set<string>();
+const QUITADAS = new Set<string>();
+
+export function fijarColombianasDeAdmin(agregadas: Iterable<string>, quitadas: Iterable<string>) {
+  AGREGADAS.clear();
+  QUITADAS.clear();
+  for (const d of agregadas) AGREGADAS.add(d);
+  for (const d of quitadas) QUITADAS.add(d);
+}
+
+export const esColombiana = (dominio: string) => {
+  const d = dominio.replace(/^www\./, "");
+  if (QUITADAS.has(d)) return false;
+  return MARCAS_COLOMBIANAS.has(d) || AGREGADAS.has(d);
+};

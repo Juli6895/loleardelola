@@ -7,6 +7,7 @@ import { ME_GUSTA_GRATIS } from "@/lib/planes";
 import { tiendaDeUrl } from "@/lib/catalogo-tiendas";
 import { compararPrecio, precioActual } from "@/lib/precios";
 import { contextoDe, registrar } from "@/lib/eventos";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET    /api/seguimientos            → las prendas que sigue
 // POST   /api/seguimientos  { url, titulo, imagen?, precioCop? } → "Avísame si baja"
@@ -27,6 +28,7 @@ async function cargar(req: Request) {
 }
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ seguimientos: [], puede: false, motivo: r.error });
 
@@ -65,6 +67,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
 
@@ -131,6 +134,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
   const body = await req.json().catch(() => null);
@@ -161,6 +165,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
 

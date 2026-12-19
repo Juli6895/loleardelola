@@ -5,7 +5,7 @@ import { alternarFavorita, guardarFavoritas, useMarcasFavoritas, type FiltroMarc
 import SugerirComercio from "@/components/SugerirComercio";
 import BanderaColombia from "@/components/BanderaColombia";
 import MarcaZapato, { useVendeZapatos } from "@/components/MarcaZapato";
-import { esColombiana } from "@/lib/marcas-colombianas";
+import { esColombiana, fijarColombianasDeAdmin } from "@/lib/marcas-colombianas";
 import { anotar } from "@/lib/use-evento";
 
 export type Marca = { dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean };
@@ -19,7 +19,13 @@ let pedida: Promise<{ marcas: Marca[]; soloInstagram: MarcaInstagram[] }> | null
 function cargarConfig() {
   pedida ??= fetch("/api/config")
     .then((r) => r.json())
-    .then((j) => ({ marcas: (j.marcas ?? []) as Marca[], soloInstagram: (j.soloInstagram ?? []) as MarcaInstagram[] }))
+    .then((j) => {
+      const marcas = (j.marcas ?? []) as Array<Marca & { colombiana?: boolean }>;
+      // Las marcas colombianas agregadas desde la administración (la lista
+      // fija del código ya la conoce esColombiana).
+      fijarColombianasDeAdmin(marcas.filter((m) => m.colombiana).map((m) => m.dominio), []);
+      return { marcas: marcas as Marca[], soloInstagram: (j.soloInstagram ?? []) as MarcaInstagram[] };
+    })
     .catch(() => {
       pedida = null;
       return { marcas: [], soloInstagram: [] };

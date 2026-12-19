@@ -4,6 +4,7 @@ import { estilosValidos } from "@/lib/estilo-prenda";
 import { rangosValidos } from "@/lib/precio-filtro";
 import { seccionDe } from "@/lib/calzado";
 import { palabrasDeBusqueda } from "@/lib/buscar-texto";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/promos/todo?marca=dominio&desde=1[&prendas=vestido,jean&tallas=S,M]
 //   → { prendas, siguiente }: "Ver todo" de Promociones. Todas las
@@ -23,6 +24,7 @@ export const maxDuration = 60;
 const CACHE = "public, s-maxage=600, stale-while-revalidate=60";
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const params = new URL(req.url).searchParams;
   const marca = (params.get("marca") ?? "").trim().toLowerCase();
   const desde = Math.max(1, Math.min(200, Number(params.get("desde")) || 1));

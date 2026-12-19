@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { resolverUserId } from "@/lib/sesion";
 import { buscarConFavoritasPrimero, esAccesorio } from "@/lib/catalogo-tiendas";
 import { coincideColor } from "@/lib/color-swatch";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/asesora/prendas?tipo=blazer&color=beige
 //   → { productos }: todas las prendas reales que se encuentren en las
@@ -29,6 +30,7 @@ function alternarTiendas<T extends { tienda: string }>(lista: T[]): T[] {
 }
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const params = new URL(req.url).searchParams;
   const tipo = (params.get("tipo") ?? "").trim().slice(0, 60);
   const color = (params.get("color") ?? "").trim().slice(0, 40) || null;

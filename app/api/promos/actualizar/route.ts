@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { LOTES, actualizarLote } from "@/lib/promos-diarias";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/promos/actualizar?lote=0..11 — la revisión diaria de promos.
 //
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const secreto = process.env.CRON_SECRET;
   if (secreto && req.headers.get("authorization") !== `Bearer ${secreto}`) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });

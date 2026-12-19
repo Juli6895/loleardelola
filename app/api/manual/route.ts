@@ -19,6 +19,7 @@ import {
   type ManualListo,
   type PrendaDelClosetManual,
 } from "@/lib/manual-estilo";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // Claude escribe el manual y después se buscan ~25 prendas en los
 // catálogos de las tiendas: puede pasar del minuto.
@@ -111,6 +112,7 @@ async function cargar(req: Request) {
 }
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
 
@@ -144,6 +146,7 @@ async function marcasCambiadasDespues(userId: string, generadoEl: string | null)
 }
 
 export async function POST(req: Request) {
+  await cargarComerciosAdmin();
   const r = await cargar(req);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
   const body = await req.json().catch(() => ({}));

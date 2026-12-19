@@ -219,7 +219,7 @@ export function sinEntidades(t: string): string {
 const SOLO_ROPA_BASICA = ["pantalon", "camisa", "blusa", "camiseta", "vestido", "falda"];
 
 // Verificadas una por una: responden con catálogo de verdad.
-const TIENDAS: Tienda[] = [
+const TIENDAS_BASE: Tienda[] = [
   { plataforma: "shopify", dominio: "especia.com.co", nombre: "Especia" },
   { plataforma: "shopify", dominio: "julianasanchez.co", nombre: "Juliana Sánchez" },
   { plataforma: "shopify", dominio: "inmaculadavj.com", nombre: "Inmaculada VJ" },
@@ -343,6 +343,48 @@ const TIENDAS: Tienda[] = [
   // ES_DE_HOMBRE_O_NINO por la categoría ("/Hombre/...").
   { plataforma: "vtex", dominio: "rifle.com.co", host: "www.rifle.com.co", nombre: "Rifle" },
 ];
+
+// =====================================================================
+// Comercios agregados o quitados desde la administración
+// =====================================================================
+// Juliana puede agregar un comercio o quitar uno de la lista sin tocar el
+// código (/admin → Comercios, tabla comercios_admin). lib/comercios-admin.ts
+// los lee de la base y los aplica aquí con aplicarCambiosDeAdmin; mientras
+// no se lean (o si la tabla no existe), vale la lista de arriba tal cual.
+// Lo que se quita deja de salir en búsquedas, promociones, "Ver todo",
+// marcas y avisos de rebaja. Los agregados van al final, para no cambiar
+// el lote de revisión de los demás (ver LOTES en lib/promos-diarias.ts).
+// =====================================================================
+
+export type TiendaDeAdmin = {
+  plataforma: "shopify" | "vtex" | "woo";
+  dominio: string;
+  nombre: string;
+  host?: string;
+  calzado?: boolean;
+  soloCalzado?: boolean;
+};
+
+let TIENDAS: Tienda[] = TIENDAS_BASE;
+
+export function aplicarCambiosDeAdmin(agregadas: TiendaDeAdmin[], quitadas: Set<string>) {
+  const base = new Set(TIENDAS_BASE.map((t) => t.dominio));
+  TIENDAS = [
+    ...TIENDAS_BASE.filter((t) => !quitadas.has(t.dominio)),
+    ...agregadas.filter((t) => !base.has(t.dominio) && !quitadas.has(t.dominio)),
+  ];
+}
+
+/** La lista fija del código (para mostrarla en la administración). */
+export function tiendasDelCodigo(): Array<{ dominio: string; nombre: string; plataforma: Plataforma; calzado: boolean; soloCalzado: boolean }> {
+  return TIENDAS_BASE.map((t) => ({
+    dominio: t.dominio,
+    nombre: t.nombre,
+    plataforma: t.plataforma,
+    calzado: !!(t.calzado || t.soloCalzado),
+    soloCalzado: !!t.soloCalzado,
+  }));
+}
 
 // Palabras que no ayudan a distinguir una prenda de otra.
 const IGNORADAS = new Set([

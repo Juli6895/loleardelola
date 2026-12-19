@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buscarEnCatalogos, type ConsultaPrenda } from "@/lib/catalogo-tiendas";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/catalogo?tipo=vestido&color=rojo&rasgos=floral|midi|sin mangas
 //
@@ -15,6 +16,7 @@ import { buscarEnCatalogos, type ConsultaPrenda } from "@/lib/catalogo-tiendas";
 export const maxDuration = 30;
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const params = new URL(req.url).searchParams;
   const tipo = params.get("tipo")?.trim();
   if (!tipo) {

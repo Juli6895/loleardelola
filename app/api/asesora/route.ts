@@ -18,6 +18,7 @@ import {
 } from "@/lib/asesora";
 import { COLUMNAS_REQUISITOS, faltaParaLola } from "@/lib/requisitos-lola";
 import { parsearManual } from "@/lib/manual-guardado";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // Lola lee el expediente con su manual y a veces responde
 // dos veces (si la primera choca con las reglas): necesita más tiempo.
@@ -178,6 +179,7 @@ async function guardarLoNuevo(userId: string, d: DatosPerfil) {
 }
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const usuario = await usuarioActual(req);
   if (!usuario) return NextResponse.json({ mensajes: [], conMembresia: false });
   const conMembresia = tieneMembresia(usuario);
@@ -189,6 +191,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  await cargarComerciosAdmin();
   const usuario = await usuarioActual(req);
   if (!usuario) return NextResponse.json({ error: "No pudimos identificarte." }, { status: 400 });
 

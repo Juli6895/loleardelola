@@ -3,6 +3,8 @@ import { getExcludedMerchants } from "@/lib/merchant-exclusions";
 import { getAllowedMerchants } from "@/lib/merchant-allowlist";
 import { getTiendasInstagram } from "@/lib/tiendas-instagram";
 import { calzadoDeTiendas, tiendasConCatalogo } from "@/lib/catalogo-tiendas";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
+import { esColombiana } from "@/lib/marcas-colombianas";
 
 // Endpoint: GET /api/config
 // Devuelve configuración pública que el cliente necesita para construir
@@ -24,7 +26,7 @@ export const dynamic = "force-dynamic";
  * menú ("Mis marcas"): las del catálogo y las del directorio de
  * Instagram, una sola vez cada una y por orden alfabético.
  */
-function todasLasMarcas(): Array<{ dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean }> {
+function todasLasMarcas(): Array<{ dominio: string; nombre: string; calzado?: boolean; soloCalzado?: boolean; colombiana: boolean }> {
   const limpio = (d: string) => d.trim().toLowerCase().replace(/^www\./, "");
   const marcas = new Map<string, string>();
   for (const t of tiendasConCatalogo()) marcas.set(limpio(t.dominio), t.nombre);
@@ -33,12 +35,13 @@ function todasLasMarcas(): Array<{ dominio: string; nombre: string; calzado?: bo
   }
   // Para "Ver todo" de Zapatos y de Promociones (lib/calzado.ts).
   const calzado = calzadoDeTiendas();
-  return Array.from(marcas, ([dominio, nombre]) => ({ dominio, nombre, ...calzado.get(dominio) })).sort((a, b) =>
+  return Array.from(marcas, ([dominio, nombre]) => ({ dominio, nombre, ...calzado.get(dominio), colombiana: esColombiana(dominio) })).sort((a, b) =>
     a.nombre.localeCompare(b.nombre, "es")
   );
 }
 
 export async function GET() {
+  await cargarComerciosAdmin();
   return NextResponse.json({
     excludedMerchants: getExcludedMerchants(),
     allowedMerchants: getAllowedMerchants(),

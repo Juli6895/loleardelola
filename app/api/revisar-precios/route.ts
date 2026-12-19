@@ -5,6 +5,7 @@ import { notificar } from "@/lib/push";
 import { enviarAvisoRebaja } from "@/lib/email";
 import { conAviso, cuentaDe } from "@/lib/con-aviso";
 import { registrar } from "@/lib/eventos";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/revisar-precios — los avisos de rebaja.
 //
@@ -31,6 +32,7 @@ const EN_PARALELO = 8;
 const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const secreto = process.env.CRON_SECRET;
   if (secreto && req.headers.get("authorization") !== `Bearer ${secreto}`) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });

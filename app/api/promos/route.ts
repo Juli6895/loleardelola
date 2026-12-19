@@ -4,6 +4,7 @@ import { estilosValidos } from "@/lib/estilo-prenda";
 import { cumplePrecio, rangosValidos } from "@/lib/precio-filtro";
 import { seccionDe, tallaDeSeccion, vaEnSeccion } from "@/lib/calzado";
 import { cumpleBusqueda, palabrasDeBusqueda } from "@/lib/buscar-texto";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/promos
 //   ?tipos=vestido|blusa  → { relacionadas, marcas }: las de esas prendas
@@ -42,6 +43,7 @@ const POR_PAGINA = 40;
 const CACHE = "public, s-maxage=1800, stale-while-revalidate=3600";
 
 export async function GET(req: Request) {
+  await cargarComerciosAdmin();
   const params = new URL(req.url).searchParams;
   const tipos = (params.get("tipos") ?? "")
     .split("|")

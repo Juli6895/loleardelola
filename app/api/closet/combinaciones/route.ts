@@ -8,6 +8,7 @@ import { gustosDe } from "@/lib/gustos";
 import { votosDe } from "@/lib/estilo-propio";
 import { contextoDe, registrar } from "@/lib/eventos";
 import type { ClosetCategory } from "@/types";
+import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // POST /api/closet/combinaciones  { itemId }
 //
@@ -17,6 +18,7 @@ import type { ClosetCategory } from "@/types";
 // membresía tiene un total gratis (ver combinacionesClosetGratis en
 // lib/planes.ts); con membresía, sin tope a la vista.
 export async function POST(req: Request) {
+  await cargarComerciosAdmin();
   const usuario = await usuarioActual(req);
   if (!usuario) {
     return NextResponse.json({ error: "No pudimos identificarte." }, { status: 400 });

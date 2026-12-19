@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { fetchConDispositivo } from "@/lib/device-id";
+import { motivoSeguro, rutaInterna } from "@/lib/ruta-segura";
 import { useAnotarUnaVez } from "@/lib/use-evento";
 
 // Ingreso en dos pasos: correo → código de 6 dígitos. No hay contraseña
@@ -28,8 +29,9 @@ export default function EntrarPage() {
 function Formulario() {
   useAnotarUnaVez("entrar_visto");
   const params = useSearchParams();
-  const volverA = params.get("volver") ?? "/";
-  const motivo = params.get("motivo");
+  // Solo rutas de este sitio: ver lib/ruta-segura.ts.
+  const volverA = rutaInterna(params.get("volver"));
+  const motivo = motivoSeguro(params.get("motivo"));
 
   const [paso, setPaso] = useState<"correo" | "codigo" | "celular">("correo");
   const [correo, setCorreo] = useState("");

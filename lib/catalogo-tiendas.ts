@@ -337,6 +337,11 @@ const TIENDAS: Tienda[] = [
   // zapatos, con nombres en inglés ("Sandals", "Boots", "Mules"); lo que
   // no dice qué es ("puntudos en tejido") cuenta como zapato.
   { plataforma: "shopify", dominio: "coralina.shop", nombre: "Coralina", soloCalzado: true, tipoPorDefecto: "zapato" },
+  // Rifle (jeans, colombiana desde 1985), a pedido de Juliana (diciembre de
+  // 2026). VTEX (su robots.txt deja pasar los parámetros skuId/idsku de
+  // VTEX). Mezcla hombre y mujer: lo de hombre lo descarta
+  // ES_DE_HOMBRE_O_NINO por la categoría ("/Hombre/...").
+  { plataforma: "vtex", dominio: "rifle.com.co", host: "www.rifle.com.co", nombre: "Rifle" },
 ];
 
 // Palabras que no ayudan a distinguir una prenda de otra.

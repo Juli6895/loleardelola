@@ -26,7 +26,7 @@ export const MARCAS_COLOMBIANAS = new Set([
   // VTEX (Americanino nació en Italia, pero desde 1989 es de una empresa colombiana)
   "colorblue.com", "arturocalle.com", "studiof.com.co", "ela.com.co", "velez.com.co",
   "mattelsa.net", "tennis.com.co", "americanino.com", "pilatos.com", "mercedescampuzano.com",
-  "ragged.com.co", "frutafresca.com.co",
+  "ragged.com.co", "frutafresca.com.co", "rifle.com.co",
   // Solo en el directorio de Instagram
   "koaj.co",
 ]);

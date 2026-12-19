@@ -11,8 +11,6 @@ import { TABLEROS } from "@/lib/tableros";
 // (/tablero/[slug]) con las prendas y sus tiendas; el corazón de arriba
 // es el mismo "me gusta" del tablero.
 
-const pesos = (n: number) => "$" + n.toLocaleString("es-CO");
-
 export default function BannerLooks() {
   if (TABLEROS.length === 0) return null;
 
@@ -36,7 +34,6 @@ export default function BannerLooks() {
 
       <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-1 [&::-webkit-scrollbar]:hidden">
         {TABLEROS.map((tb, i) => {
-          const total = tb.prendas.reduce((suma, p) => suma + p.precioCop, 0);
           return (
             <li key={tb.slug} className="relative w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-[230px]">
               <Link
@@ -55,7 +52,7 @@ export default function BannerLooks() {
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3 pb-3 pt-16 text-white">
                     <p className="font-display text-xl leading-tight">{tb.titulo}</p>
                     <p className="mt-0.5 text-xs text-white/80">
-                      {tb.prendas.length} {tb.prendas.length === 1 ? "prenda" : "prendas"} · todo por {pesos(total)}
+                      {tb.prendas.length} {tb.prendas.length === 1 ? "prenda" : "prendas"}
                     </p>
                     <ul className="mt-2 flex gap-1.5" aria-hidden>
                       {tb.prendas.map((p) => (

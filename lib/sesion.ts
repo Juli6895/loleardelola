@@ -318,6 +318,35 @@ export async function resolverUserId(req: Request): Promise<string | null> {
       return sesion.user_id;
     }
   }
+  return anonimoDelNavegador(req);
+}
+
+/**
+ * La identidad del navegador cuando NO hay sesión abierta.
+ *
+ * Al entrar con el correo, el navegador queda unido a la cuenta (la fila
+ * de la cuenta guarda su device_id, ver unirIdentidades). Antes, al salir
+ * o al vencerse la sesión, ese mismo navegador seguía viendo el clóset,
+ * el perfil (medidas, tallas), los outfits y la membresía de la cuenta
+ * sin sesión: en un celular prestado o compartido, la siguiente persona
+ * veía todo. Y quien consiguiera el device_id (va en un encabezado que
+ * manda el navegador) entraba a la cuenta sin el código del correo.
+ *
+ * Ahora, si la fila de este navegador es una cuenta con correo, se suelta
+ * el navegador de la cuenta y empieza de cero como anónimo. La cuenta no
+ * pierde nada: al volver a entrar con el código, todo sigue ahí.
+ */
+async function anonimoDelNavegador(req: Request): Promise<string | null> {
+  const id = await getOrCreateUserId(req);
+  if (!id) return null;
+  const sb = supabaseAdmin();
+  const { data: fila } = await sb.from("users").select("email").eq("id", id).maybeSingle();
+  if (!fila?.email) return id;
+  const { error } = await sb.from("users").update({ device_id: null }).eq("id", id);
+  if (error) {
+    console.error("[sesion] no se pudo soltar el navegador de la cuenta:", error);
+    return null;
+  }
   return getOrCreateUserId(req);
 }
 
@@ -356,7 +385,7 @@ export async function usuarioActual(req: Request): Promise<UsuarioActual | null>
     }
   }
 
-  const idDispositivo = await getOrCreateUserId(req);
+  const idDispositivo = await anonimoDelNavegador(req);
   if (!idDispositivo) return null;
   const { data: u } = await sb
     .from("users")

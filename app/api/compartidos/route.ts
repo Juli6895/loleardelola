@@ -170,7 +170,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Ese es tu propio correo." }, { status: 400 });
   }
   const sb = supabaseAdmin();
-  const { data: otra } = await sb.from("users").select("id, name, email").ilike("email", email).maybeSingle();
+  // Igualdad exacta, no ilike: con ilike, "%" y "_" en el correo eran
+  // comodines, y probando "j%@gmail.com" se podía dar con la cuenta de
+  // otra persona y ver su correo completo en la respuesta. Los correos se
+  // guardan en minúscula (normalizarCorreo en lib/sesion.ts).
+  const { data: otra } = await sb.from("users").select("id, name, email").eq("email", email).maybeSingle();
   if (!otra) {
     return NextResponse.json(
       { error: "Esa persona todavía no tiene cuenta en LoleardLola. Invítala a crearla con ese correo y vuelve a intentarlo." },

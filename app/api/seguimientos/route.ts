@@ -7,6 +7,7 @@ import { ME_GUSTA_GRATIS } from "@/lib/planes";
 import { tiendaDeUrl } from "@/lib/catalogo-tiendas";
 import { compararPrecio, precioActual } from "@/lib/precios";
 import { contextoDe, registrar } from "@/lib/eventos";
+import { esEnlaceWeb } from "@/lib/ruta-segura";
 
 // GET    /api/seguimientos            → las prendas que sigue
 // POST   /api/seguimientos  { url, titulo, imagen?, precioCop? } → "Avísame si baja"
@@ -60,7 +61,10 @@ export async function GET(req: Request) {
     })
   );
 
-  const seguimientos = lista.map(({ id: _id, precio_avisado: _a, ...resto }) => resto);
+  // Por si quedó guardado un enlace que no es una página web (ver esEnlaceWeb).
+  const seguimientos = lista
+    .filter((s) => esEnlaceWeb(s.url))
+    .map(({ id: _id, precio_avisado: _a, ...resto }) => ({ ...resto, imagen: esEnlaceWeb(resto.imagen) ? resto.imagen : null }));
   return NextResponse.json({ seguimientos, puede: true, limiteAvisos: r.sinLimite ? null : ME_GUSTA_GRATIS });
 }
 
@@ -114,7 +118,8 @@ export async function POST(req: Request) {
       titulo: String(body?.titulo ?? "").slice(0, 200) || "Prenda",
       tienda: tienda.nombre,
       dominio: tienda.dominio,
-      imagen: typeof body?.imagen === "string" ? body.imagen.slice(0, 1000) : null,
+      // La foto también la manda el navegador: solo una dirección web.
+      imagen: esEnlaceWeb(body?.imagen) && body.imagen.length <= 1000 ? body.imagen : null,
       precio_inicial: precio,
       precio_ultimo: precio,
       precio_avisado: null,

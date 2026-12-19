@@ -1224,7 +1224,12 @@ export async function buscarPromos(tipos: string[], maximo = 12, porTiendaMax = 
 export function tiendaDeUrl(url: string): { plataforma: Plataforma; dominio: string; nombre: string } | null {
   let host: string;
   try {
-    host = new URL(url).hostname.replace(/^www\./, "");
+    const u = new URL(url);
+    // Solo páginas web: "javascript://tienda.com/..." tiene el dominio de la
+    // tienda pero el navegador lo corre como código (ver esEnlaceWeb en
+    // lib/ruta-segura.ts).
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    host = u.hostname.replace(/^www\./, "");
   } catch {
     return null;
   }

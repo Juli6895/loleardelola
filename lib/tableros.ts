@@ -33,6 +33,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-azul-cielo",
+    titulo: "Enterizo azul cielo y tenis lila",
+    frase: "Enterizo holgado azul cielo con tenis de gamuza lila: cómodo para una tarde en el campo.",
+    modelo: { foto: "/tableros/look-azul-cielo/modelo.jpg", alt: "Modelo con enterizo azul cielo y tenis lila, sentada en el pasto con sus dos perros" },
+    prendas: [
+      {
+        titulo: "Enterizo Over Azul Cielo",
+        tienda: "La Kapital Indomable",
+        dominio: "lakapitalindomable.com.co",
+        url: "https://lakapitalindomable.com.co/search?q=enterizo+over+azul+cielo",
+        foto: "/tableros/look-azul-cielo/enterizo.jpg",
+        fotoTienda: "/tableros/look-azul-cielo/enterizo.jpg",
+        precioCop: 72000,
+      },
+      {
+        titulo: "Tenis Veja Campo Mulberry Bold",
+        tienda: "Malva · Veja",
+        dominio: "malvaonline.com",
+        url: "https://co.malvaonline.com/products/tenis-veja-de-mujer-campo-mulberry-bold",
+        foto: "/tableros/look-azul-cielo/tenis.jpg",
+        fotoTienda: "/tableros/look-azul-cielo/tenis.jpg",
+        precioCop: 800000,
+      },
+    ],
+  },
+  {
     slug: "look-elodia",
     titulo: "Vestido estampado y taches",
     frase: "Vestido largo estampado azul con sandalias planas de taches: fresco y con actitud para caminar la ciudad.",

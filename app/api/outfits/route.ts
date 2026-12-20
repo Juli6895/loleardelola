@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { resolverUserId } from "@/lib/sesion";
 import { revisarTope } from "@/lib/limites";
 import { contextoDe, registrar } from "@/lib/eventos";
+import { esEnlaceWeb } from "@/lib/ruta-segura";
 
 // GET /api/outfits → lista los outfits guardados en este dispositivo
 export async function GET(req: Request) {
@@ -39,7 +40,9 @@ export async function POST(req: Request) {
   const ctx = contextoDe(req, userId);
 
   const body = await req.json();
-  if (!body.imageUrl || !Array.isArray(body.tags)) {
+  // Las dos direcciones las manda el navegador y los outfits se pueden
+  // compartir con otras personas: solo páginas web (ver esEnlaceWeb).
+  if (!esEnlaceWeb(body.imageUrl) || !Array.isArray(body.tags)) {
     return NextResponse.json(
       { error: "Faltan campos: imageUrl y tags son obligatorios" },
       { status: 400 }
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
       user_id: userId,
       image_url: body.imageUrl,
       tags: body.tags,
-      pinterest_url: body.pinterestUrl ?? null,
+      pinterest_url: esEnlaceWeb(body.pinterestUrl) ? body.pinterestUrl : null,
     })
     .select()
     .single();

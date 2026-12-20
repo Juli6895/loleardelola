@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { usuarioActual } from "@/lib/sesion";
 import { contextoDe, registrar } from "@/lib/eventos";
+import { esEnlaceWeb } from "@/lib/ruta-segura";
 
 // =====================================================================
 // Compartir los outfits guardados (diciembre de 2026, pedido de Juliana)
@@ -148,8 +149,8 @@ export async function GET(req: Request) {
             .filter((o: any) => o.user_id === f.de_user_id && (f.todo || outfitIds.has(o.id)))
             .map((o: any) => ({ ...o, miReaccion: miReaccion.get(o.id) ?? null })),
           prendas: ((susPrendas ?? []) as Array<Prenda & { user_id: string }>)
-            .filter((s) => s.user_id === f.de_user_id && (f.todo || urls.has(s.url)))
-            .map(({ user_id: _u, ...s }) => s),
+            .filter((s) => s.user_id === f.de_user_id && (f.todo || urls.has(s.url)) && esEnlaceWeb(s.url))
+            .map(({ user_id: _u, ...s }) => ({ ...s, imagen: esEnlaceWeb(s.imagen) ? s.imagen : null })),
         };
       }),
       reacciones,

@@ -42,3 +42,18 @@ export function motivoSeguro(valor: string | null | undefined): string | null {
   if (/https?:|www\.|@|[a-z0-9-]+\.(com|co|net|org|io|app|link|ly|me|xyz|info|site|online|shop)\b|\d{6,}/i.test(v)) return null;
   return v;
 }
+
+// Un enlace a una página web de verdad (https:// o http://). Sirve para
+// las direcciones de prendas que llegan del navegador: con el dominio
+// correcto también se puede escribir "javascript://bybla.com.co/%0a...",
+// que el navegador lee como código y no como página, y que al tocarlo
+// corre dentro de LoleardLola con la sesión de quien lo toca.
+export function esEnlaceWeb(valor: unknown): valor is string {
+  if (typeof valor !== "string") return false;
+  try {
+    const u = new URL(valor);
+    return (u.protocol === "https:" || u.protocol === "http:") && !!u.hostname;
+  } catch {
+    return false;
+  }
+}

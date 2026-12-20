@@ -186,9 +186,19 @@ export default function TableroLook({ tablero, incrustado = false }: { tablero: 
 
         {/* La modelo con el outfit. */}
         {/* Se queda a la vista mientras se miran las prendas. */}
-        <div className="sticky top-20 overflow-hidden rounded-2xl bg-rosa-100">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={tablero.modelo.foto} alt={tablero.modelo.alt} className="block h-auto w-full" />
+        {/* Con dos fotos (el mismo outfit con otros zapatos) van una
+            debajo de la otra y ya no se quedan fijas: no cabrían. */}
+        <div className={tablero.modeloExtra ? "space-y-3" : "sticky top-20"}>
+          <div className="overflow-hidden rounded-2xl bg-rosa-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={tablero.modelo.foto} alt={tablero.modelo.alt} className="block h-auto w-full" />
+          </div>
+          {tablero.modeloExtra && (
+            <div className="overflow-hidden rounded-2xl bg-rosa-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={tablero.modeloExtra.foto} alt={tablero.modeloExtra.alt} loading="lazy" className="block h-auto w-full" />
+            </div>
+          )}
         </div>
       </div>
 

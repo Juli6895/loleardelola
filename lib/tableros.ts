@@ -29,10 +29,49 @@ export type Tablero = {
   titulo: string;
   frase: string;
   modelo: { foto: string; alt: string };
+  /** Otra foto de la modelo con el mismo outfit (por ejemplo, con el
+   *  otro par de zapatos). Va debajo de la primera, a la derecha. */
+  modeloExtra?: { foto: string; alt: string };
   prendas: PrendaDelTablero[];
 };
 
 export const TABLEROS: Tablero[] = [
+  {
+    slug: "look-flor-salvaje",
+    titulo: "Rosas y leopardo, con tenis o plataformas",
+    frase: "Vestido largo de tiras con rosas sobre leopardo: con tenis blancos para el café, o con sandalias de plataforma negras para una tarde tranquila.",
+    modelo: { foto: "/tableros/look-flor-salvaje/modelo.jpg", alt: "Modelo con vestido largo de tiras estampado de rosas rosadas sobre fondo de leopardo y tenis blancos con cordones de colores, pidiendo un café" },
+    modeloExtra: { foto: "/tableros/look-flor-salvaje/modelo-2.jpg", alt: "La misma modelo con el vestido de rosas y leopardo y sandalias de plataforma negras, leyendo en una terraza" },
+    prendas: [
+      {
+        titulo: "Vestido flor salvaje",
+        tienda: "Superlindas",
+        dominio: "superlindas.co",
+        url: "https://superlindas.co/products/sin-titulo-16sept_12-41-44",
+        foto: "/tableros/look-flor-salvaje/vestido.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0744/8690/7139/files/37A9357.jpg?v=1792686079",
+        precioCop: 120000,
+      },
+      {
+        titulo: "Tenis Crime London Sneakerina Blossom Glide",
+        tienda: "Malva",
+        dominio: "co.malvaonline.com",
+        url: "https://co.malvaonline.com/products/tenis-crime-london-de-mujer-sneakerina-blossom-glide",
+        foto: "/tableros/look-flor-salvaje/tenis.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0550/3293/8662/files/23603AA9WHITE-1.jpg?v=1796225511",
+        precioCop: 1000000,
+      },
+      {
+        titulo: "Madeira Flatform Sandals",
+        tienda: "Coralina",
+        dominio: "coralina.shop",
+        url: "https://coralina.shop/products/madeira-flatform-sandals",
+        foto: "/tableros/look-flor-salvaje/sandalias.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0695/1197/1034/files/C47202BD-E875-4235-A813-BEC493392961.jpg?v=1783352395",
+        precioCop: 150000,
+      },
+    ],
+  },
   {
     slug: "look-palm-grove",
     titulo: "Vestido negro bordado y sandalias con taches",

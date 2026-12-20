@@ -33,6 +33,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-acai",
+    titulo: "Enterizo estampado y flats dorados",
+    frase: "Enterizo largo de flores azules con abertura en la cintura y flats dorados con lazo: elegante para una noche al aire libre.",
+    modelo: { foto: "/tableros/look-acai/modelo.jpg", alt: "Modelo con enterizo largo estampado de flores azules y flats dorados con lazo, en una terraza con luces de noche" },
+    prendas: [
+      {
+        titulo: "Enterizo Açaí",
+        tienda: "Pepita Pérez",
+        dominio: "pepitaperez.co",
+        url: "https://pepitaperez.co/producto/enterizo-acai",
+        foto: "/tableros/look-acai/enterizo.jpg",
+        fotoTienda: "/tableros/look-acai/enterizo.jpg",
+        precioCop: 310000,
+      },
+      {
+        titulo: "Luna Flat",
+        tienda: "Maria Gracia",
+        dominio: "mariagracia.co",
+        url: "https://mariagracia.co/products/flats-luna",
+        foto: "/tableros/look-acai/flats.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0740/4214/7137/files/DSC08382_1.jpg?v=1775853355",
+        precioCop: 420000,
+      },
+    ],
+  },
+  {
     slug: "look-azul-cielo",
     titulo: "Enterizo azul cielo y tenis lila",
     frase: "Enterizo holgado azul cielo con tenis de gamuza lila: cómodo para una tarde en el campo.",

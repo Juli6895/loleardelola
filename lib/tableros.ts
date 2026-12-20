@@ -34,6 +34,32 @@ export type Tablero = {
 
 export const TABLEROS: Tablero[] = [
   {
+    slug: "look-palm-grove",
+    titulo: "Vestido negro bordado y sandalias con taches",
+    frase: "Vestido largo negro con bordado de palmas de colores, aberturas en la cintura y sandalias taupe con taches: para una tarde de calor.",
+    modelo: { foto: "/tableros/look-palm-grove/modelo.jpg", alt: "Modelo con vestido largo negro de tiras con bordado de colores en el busto, aberturas en la cintura y sandalias taupe con taches dorados, en una terraza con buganvilias" },
+    prendas: [
+      {
+        titulo: "Palm Grove Owen Long Dress",
+        tienda: "Maaji",
+        dominio: "maaji.com.co",
+        url: "https://maaji.com.co/products/maaji-palm-grove-owen-long-dress",
+        foto: "/tableros/look-palm-grove/vestido.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0082/6317/2186/files/PT2530CLD002_1.jpg?v=1773770134",
+        precioCop: 188000,
+      },
+      {
+        titulo: "Sandalias Kate Taupe",
+        tienda: "Lola Relola",
+        dominio: "lolarelola.com",
+        url: "https://www.lolarelola.com/products/sandalias-kate",
+        foto: "/tableros/look-palm-grove/sandalias.jpg",
+        fotoTienda: "https://cdn.shopify.com/s/files/1/0933/2863/8323/files/Kate_lateral.jpg?v=1772564707",
+        precioCop: 258000,
+      },
+    ],
+  },
+  {
     slug: "look-acai",
     titulo: "Enterizo estampado y flats dorados",
     frase: "Enterizo largo de flores azules con abertura en la cintura y flats dorados con lazo: elegante para una noche al aire libre.",

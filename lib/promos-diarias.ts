@@ -53,10 +53,12 @@ const TIEMPO_MS = 45_000;
 // VTEX no deja pedir más allá de este punto de la lista.
 const VTEX_MAXIMO = 2500;
 // Lo que ninguna revisión ve en este tiempo se borra aunque la tienda no
-// se haya leído entera: son unas seis revisiones seguidas sin salir.
+// se haya leído entera: son unas catorce revisiones seguidas sin salir.
 const VENCE_MS = 48 * 60 * 60 * 1000;
-// Cada cuánto corre la revisión de las tiendas con descuentosEnPagina.
-const RONDA_MS = 4 * 60 * 60 * 1000;
+// Más o menos cada cuánto corre la revisión (ver "crons" en vercel.json).
+// Eran 8 horas, pero las tiendas lanzan rebajas a media tarde (Girbaud y
+// Mercedes Campuzano, el 24 de diciembre de 2026) y no se veían hasta la noche.
+const RONDA_MS = 3 * 60 * 60 * 1000;
 
 // Una talla disponible de la promo, con su precio (ver migracion-tallas).
 export type TallaPromo = { t: string; p: number; a: number | null; q: string };
@@ -573,7 +575,7 @@ async function promosVtex(t: Tienda, hasta: number): Promise<Lectura> {
   let completa = entera;
   // Cada revisión empieza por un pedazo distinto: si el tiempo no alcanza
   // para todos, no es siempre el mismo el que se queda sin leer.
-  const primero = Math.floor(Date.now() / (8 * 60 * 60 * 1000)) % Math.max(rangos.length, 1);
+  const primero = Math.floor(Date.now() / RONDA_MS) % Math.max(rangos.length, 1);
   const enOrden = [...rangos.slice(primero), ...rangos.slice(0, primero)];
   let respondio = false;
   for (const rango of enOrden) {

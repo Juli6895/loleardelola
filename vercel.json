@@ -14,167 +14,359 @@
     },
     {
       "path": "/api/promos/actualizar?lote=0",
-      "schedule": "10 5 * * *"
+      "schedule": "5 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=1",
-      "schedule": "50 5 * * *"
+      "schedule": "9 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=2",
-      "schedule": "30 6 * * *"
+      "schedule": "13 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=3",
-      "schedule": "10 7 * * *"
+      "schedule": "17 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=4",
-      "schedule": "50 7 * * *"
+      "schedule": "21 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=5",
-      "schedule": "30 8 * * *"
+      "schedule": "25 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=6",
-      "schedule": "10 9 * * *"
+      "schedule": "29 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=7",
-      "schedule": "50 9 * * *"
+      "schedule": "33 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=8",
-      "schedule": "30 10 * * *"
+      "schedule": "37 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=9",
-      "schedule": "10 11 * * *"
+      "schedule": "41 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=10",
-      "schedule": "50 11 * * *"
+      "schedule": "45 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=11",
-      "schedule": "30 12 * * *"
+      "schedule": "49 5 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=0",
-      "schedule": "10 13 * * *"
+      "schedule": "5 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=1",
-      "schedule": "50 13 * * *"
+      "schedule": "9 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=2",
-      "schedule": "30 14 * * *"
+      "schedule": "13 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=3",
-      "schedule": "10 15 * * *"
+      "schedule": "17 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=4",
-      "schedule": "50 15 * * *"
+      "schedule": "21 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=5",
-      "schedule": "30 16 * * *"
+      "schedule": "25 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=6",
-      "schedule": "10 17 * * *"
+      "schedule": "29 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=7",
-      "schedule": "50 17 * * *"
+      "schedule": "33 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=8",
-      "schedule": "30 18 * * *"
+      "schedule": "37 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=9",
-      "schedule": "10 19 * * *"
+      "schedule": "41 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=10",
-      "schedule": "50 19 * * *"
+      "schedule": "45 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=11",
-      "schedule": "30 20 * * *"
+      "schedule": "49 11 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=0",
-      "schedule": "10 21 * * *"
+      "schedule": "5 14 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=1",
-      "schedule": "50 21 * * *"
+      "schedule": "9 14 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=2",
-      "schedule": "30 22 * * *"
+      "schedule": "13 14 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=3",
-      "schedule": "10 23 * * *"
+      "schedule": "17 14 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=4",
-      "schedule": "50 23 * * *"
+      "schedule": "21 14 * * *"
     },
     {
       "path": "/api/promos/actualizar?lote=5",
+      "schedule": "25 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=6",
+      "schedule": "29 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=7",
+      "schedule": "33 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=8",
+      "schedule": "37 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=9",
+      "schedule": "41 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=10",
+      "schedule": "45 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=11",
+      "schedule": "49 14 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=0",
+      "schedule": "5 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=1",
+      "schedule": "9 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=2",
+      "schedule": "13 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=3",
+      "schedule": "17 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=4",
+      "schedule": "21 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=5",
+      "schedule": "25 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=6",
+      "schedule": "29 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=7",
+      "schedule": "33 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=8",
+      "schedule": "37 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=9",
+      "schedule": "41 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=10",
+      "schedule": "45 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=11",
+      "schedule": "49 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=0",
+      "schedule": "5 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=1",
+      "schedule": "9 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=2",
+      "schedule": "13 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=3",
+      "schedule": "17 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=4",
+      "schedule": "21 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=5",
+      "schedule": "25 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=6",
+      "schedule": "29 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=7",
+      "schedule": "33 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=8",
+      "schedule": "37 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=9",
+      "schedule": "41 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=10",
+      "schedule": "45 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=11",
+      "schedule": "49 20 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=0",
+      "schedule": "5 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=1",
+      "schedule": "9 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=2",
+      "schedule": "13 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=3",
+      "schedule": "17 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=4",
+      "schedule": "21 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=5",
+      "schedule": "25 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=6",
+      "schedule": "29 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=7",
+      "schedule": "33 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=8",
+      "schedule": "37 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=9",
+      "schedule": "41 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=10",
+      "schedule": "45 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=11",
+      "schedule": "49 23 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=0",
+      "schedule": "5 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=1",
+      "schedule": "9 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=2",
+      "schedule": "13 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=3",
+      "schedule": "17 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=4",
+      "schedule": "21 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=5",
+      "schedule": "25 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=6",
+      "schedule": "29 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=7",
+      "schedule": "33 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=8",
+      "schedule": "37 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=9",
+      "schedule": "41 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=10",
+      "schedule": "45 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?lote=11",
+      "schedule": "49 2 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
       "schedule": "30 0 * * *"
     },
     {
-      "path": "/api/promos/actualizar?lote=6",
-      "schedule": "10 1 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?lote=7",
-      "schedule": "50 1 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?lote=8",
-      "schedule": "30 2 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?lote=9",
-      "schedule": "10 3 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?lote=10",
-      "schedule": "50 3 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?lote=11",
-      "schedule": "30 4 * * *"
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 6 * * *"
     },
     {
       "path": "/api/promos/actualizar?tienda=esprit.com.co",
-      "schedule": "30 1 * * *"
+      "schedule": "30 12 * * *"
     },
     {
       "path": "/api/promos/actualizar?tienda=esprit.com.co",
-      "schedule": "30 5 * * *"
+      "schedule": "30 15 * * *"
     },
     {
       "path": "/api/promos/actualizar?tienda=esprit.com.co",
-      "schedule": "30 9 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?tienda=esprit.com.co",
-      "schedule": "30 13 * * *"
-    },
-    {
-      "path": "/api/promos/actualizar?tienda=esprit.com.co",
-      "schedule": "30 17 * * *"
+      "schedule": "30 18 * * *"
     },
     {
       "path": "/api/promos/actualizar?tienda=esprit.com.co",

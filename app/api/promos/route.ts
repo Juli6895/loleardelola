@@ -32,7 +32,8 @@ import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 // Salen de la revisión diaria (lib/promos-diarias.ts): más de 10% de
 // descuento y con una talla disponible. Quién puede verlas lo decide
 // /api/promos/acceso. La respuesta es la misma para todas, así que se
-// guarda en la caché de Vercel media hora.
+// guarda en la caché de Vercel 10 minutos (con la media hora de la
+// memoria, lib/promos-guardadas.ts, lo nuevo sale en unos 40 minutos).
 export const maxDuration = 60;
 
 // De cada marca se mandan las 12 más rebajadas, y la página escoge al azar
@@ -40,7 +41,7 @@ export const maxDuration = 60;
 // las mismas de primeras.
 const VISTA_PREVIA = 12;
 const POR_PAGINA = 40;
-const CACHE = "public, s-maxage=1800, stale-while-revalidate=3600";
+const CACHE = "public, s-maxage=600, stale-while-revalidate=60";
 
 export async function GET(req: Request) {
   await cargarComerciosAdmin();

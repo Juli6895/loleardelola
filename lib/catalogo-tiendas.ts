@@ -1,6 +1,7 @@
 import { esCalzado } from "./calzado";
 import { detallesEn, patronesDe } from "./detalles-distintivos";
 import { consultaDeForma, formaPedida, puntosDeForma } from "./forma-prendas";
+import { conDescuento, descuentoGuardado } from "./descuentos-pagina";
 
 // =====================================================================
 // Búsqueda dentro del catálogo propio de las tiendas
@@ -66,6 +67,9 @@ type TiendaShopify = {
   // Solo estos tipos de prenda (sin tildes, de TIPOS_BUSCABLES). Sin esto,
   // todos los que la app muestra.
   soloTipos?: string[];
+  // La tienda no baja el precio en su catálogo: el descuento solo está en
+  // su página. Es la colección donde se leen (lib/descuentos-pagina.ts).
+  descuentosEnPagina?: string;
 } & ExtrasTienda;
 type TiendaVtex = {
   plataforma: "vtex";
@@ -227,7 +231,7 @@ const TIENDAS_BASE: Tienda[] = [
   { plataforma: "shopify", dominio: "bybla.com.co", nombre: "Bybla" },
   { plataforma: "shopify", dominio: "navissi.com", nombre: "Navissi" },
   { plataforma: "shopify", dominio: "jeansandblouses.com", nombre: "Jeans and Blouses" },
-  { plataforma: "shopify", dominio: "esprit.com.co", nombre: "Esprit" },
+  { plataforma: "shopify", dominio: "esprit.com.co", nombre: "Esprit", descuentosEnPagina: "all" },
   { plataforma: "shopify", dominio: "ticketstores.co", nombre: "Ticket Stores" },
   // Octubre de 2026: probadas una por una las demás de la lista de Google.
   // Complicity sí publica su catálogo; Koaj, Zara, H&M y Mango bloquean el
@@ -917,6 +921,13 @@ async function buscarShopify(t: TiendaShopify, q: string): Promise<Indexado[]> {
           precioCop = Number.isFinite(precio) && precio > 0 ? Math.round(precio) : null;
           precioAntesCop = precioCop && Number.isFinite(antes) && antes > precio ? Math.round(antes) : null;
         }
+        // El descuento que la tienda solo pone en su página.
+        const enPagina = t.descuentosEnPagina ? descuentoGuardado(t.dominio, p.handle!) : 0;
+        if (enPagina > 0 && precioCop) {
+          const [v] = conDescuento([{ price: precioCop, compare_at_price: precioAntesCop }], enPagina);
+          precioCop = Number(v.price);
+          precioAntesCop = Number(v.compare_at_price);
+        }
         return {
           titulo: p.title!.trim(),
           precioCop,
@@ -1263,7 +1274,9 @@ export async function buscarPromos(tipos: string[], maximo = 12, porTiendaMax = 
 }
 
 /** La tienda de la lista a la que pertenece una URL, si es de alguna. */
-export function tiendaDeUrl(url: string): { plataforma: Plataforma; dominio: string; nombre: string } | null {
+export function tiendaDeUrl(
+  url: string
+): { plataforma: Plataforma; dominio: string; nombre: string; descuentosEnPagina?: string } | null {
   let host: string;
   try {
     const u = new URL(url);
@@ -1276,7 +1289,13 @@ export function tiendaDeUrl(url: string): { plataforma: Plataforma; dominio: str
     return null;
   }
   const t = TIENDAS.find((x) => host === (x.host ?? x.dominio).replace(/^www\./, "") || host === x.dominio);
-  return t ? { plataforma: t.plataforma, dominio: t.dominio, nombre: t.nombre } : null;
+  if (!t) return null;
+  return {
+    plataforma: t.plataforma,
+    dominio: t.dominio,
+    nombre: t.nombre,
+    descuentosEnPagina: t.plataforma === "shopify" ? t.descuentosEnPagina : undefined,
+  };
 }
 
 /** Las tiendas de las que se lee el catálogo (para el tablero). */
@@ -1294,8 +1313,20 @@ export function calzadoDeTiendas(): Map<string, { calzado: boolean; soloCalzado:
 // =====================================================================
 
 /** Las tiendas de la lista, con el host al que hay que preguntarle. */
-export function tiendasParaPromos(): Array<{ plataforma: Plataforma; dominio: string; nombre: string; host: string }> {
-  return TIENDAS.map((t) => ({ plataforma: t.plataforma, dominio: t.dominio, nombre: t.nombre, host: t.host ?? t.dominio }));
+export function tiendasParaPromos(): Array<{
+  plataforma: Plataforma;
+  dominio: string;
+  nombre: string;
+  host: string;
+  descuentosEnPagina?: string;
+}> {
+  return TIENDAS.map((t) => ({
+    plataforma: t.plataforma,
+    dominio: t.dominio,
+    nombre: t.nombre,
+    host: t.host ?? t.dominio,
+    descuentosEnPagina: t.plataforma === "shopify" ? t.descuentosEnPagina : undefined,
+  }));
 }
 
 /** Tipo de prenda sin tildes, como se guarda en la tabla de promos. */

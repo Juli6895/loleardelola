@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import BotonAvisame from "@/components/BotonAvisame";
 import { fetchConDispositivo } from "@/lib/device-id";
 import { anotar, anotarClicComercio, useAnotarUnaVez } from "@/lib/use-evento";
+import { usePreciosTableros } from "@/lib/use-precios-tableros";
 import type { Tablero } from "@/lib/tableros";
 
 // Un tablero de look (lib/tableros.ts), en una sola imagen: a la derecha
@@ -133,6 +134,7 @@ export function MeGustaDelTablero({ slug, compacto = false }: { slug: string; co
 }
 
 export default function TableroLook({ tablero, incrustado = false }: { tablero: Tablero; incrustado?: boolean }) {
+  const precios = usePreciosTableros();
   // incrustado: dentro de otra página (Tendencias), donde el título es un h3.
   useAnotarUnaVez("tablero_visto", { tablero: tablero.slug, desde: incrustado ? "tendencias" : "pagina" });
   const Titulo = incrustado ? "h3" : "h1";
@@ -164,7 +166,7 @@ export default function TableroLook({ tablero, incrustado = false }: { tablero: 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.foto} alt={p.titulo} loading="lazy" className="aspect-square w-full object-contain" />
                 </a>
-                <BotonAvisame prenda={{ url: p.url, titulo: p.titulo, imagen: p.fotoTienda, precioCop: p.precioCop }} />
+                <BotonAvisame prenda={{ url: p.url, titulo: p.titulo, imagen: p.fotoTienda, precioCop: precios[p.url] ?? p.precioCop }} />
               </div>
               <a
                 href={p.url}
@@ -175,7 +177,7 @@ export default function TableroLook({ tablero, incrustado = false }: { tablero: 
               >
                 <span className="block text-[11px] font-semibold uppercase tracking-wide text-rosa-600 sm:text-xs">{p.tienda}</span>
                 <span className="block text-xs text-noche sm:text-sm">{p.titulo}</span>
-                <span className="block text-xs tabular-nums text-noche/60">{pesos(p.precioCop)}</span>
+                <span className="block text-xs tabular-nums text-noche/60">{pesos(precios[p.url] ?? p.precioCop)}</span>
                 <span className="mt-0.5 block text-[11px] font-medium text-noche/50 group-hover:text-rosa-600 sm:text-xs">Comprar →</span>
               </a>
             </li>

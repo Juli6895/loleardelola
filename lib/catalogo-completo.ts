@@ -27,6 +27,7 @@ import { cumplePrecio, type RangoPrecio } from "./precio-filtro";
 import { cumplePrenda, esSubCalzado } from "./grupos-prenda";
 import { esCalzado } from "./calzado";
 import { cumpleBusqueda } from "./buscar-texto";
+import { descuentoGuardado } from "./descuentos-pagina";
 
 // =====================================================================
 // "Ver todo" en Promociones: todas las prendas de una marca
@@ -193,7 +194,12 @@ export async function prendasDeLaMarca(
     for (const p of productos) {
       const f =
         t.plataforma === "shopify"
-          ? filaShopify(t, p as ProductoShopify, null)
+          ? filaShopify(
+              t,
+              p as ProductoShopify,
+              null,
+              t.descuentosEnPagina ? descuentoGuardado(t.dominio, (p as ProductoShopify).handle ?? "") : 0
+            )
           : t.plataforma === "woo"
             ? filaWoo(t, p as ProductoWoo, null)
             : t.plataforma === "storefront"

@@ -4,7 +4,7 @@ import { cargarComerciosAdmin } from "@/lib/comercios-admin";
 
 // GET /api/promos/actualizar?lote=0..11 — la revisión diaria de promos.
 //
-// Vercel la llama una vez al día por cada lote (ver "crons" en
+// Vercel la llama tres veces al día por cada lote (ver "crons" en
 // vercel.json): cada lote es un grupo de tiendas, porque leer el
 // catálogo entero de todas no cabe en el minuto que dura una función.
 // Ver lib/promos-diarias.ts.

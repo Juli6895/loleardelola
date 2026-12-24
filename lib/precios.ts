@@ -13,6 +13,7 @@ import {
   type ProductoWoo,
   type VarianteShopify,
 } from "./catalogo-tiendas";
+import { conDescuento, descuentoDeFicha } from "./descuentos-pagina";
 
 // =====================================================================
 // El precio de HOY de una prenda puntual (para los avisos de rebaja)
@@ -73,7 +74,10 @@ export async function precioActual(url: string): Promise<PrecioHoy | null> {
       const p = (await res.json()) as { variants?: VarianteShopify[] };
       const pedida = Number(new URL(url).searchParams.get("variant"));
       const deLaTalla = (p.variants ?? []).filter((v) => v.id === pedida);
-      const r = precioDeVariantes(deLaTalla.length > 0 ? deLaTalla : (p.variants ?? []), true);
+      // Si no se pudo leer el descuento de su página, no se dice ningún
+      // precio (cae en el catch): el del catálogo sería el normal.
+      const enPagina = tienda.descuentosEnPagina ? await descuentoDeFicha(limpia) : 0;
+      const r = precioDeVariantes(conDescuento(deLaTalla.length > 0 ? deLaTalla : (p.variants ?? []), enPagina), true);
       return r ? { precioCop: r.precioCop, disponible: r.disponible } : null;
     }
 

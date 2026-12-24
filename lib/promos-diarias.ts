@@ -18,6 +18,7 @@ import {
   type ProductoWoo,
   type VarianteShopify,
 } from "./catalogo-tiendas";
+import { conDescuento, leerDescuentosDePagina } from "./descuentos-pagina";
 
 // =====================================================================
 // Revisión diaria de promociones
@@ -32,7 +33,12 @@ import {
 //   precio, el precio "antes" y la disponibilidad de cada talla.
 // - VTEX no deja bajar el catálogo entero, pero sí pedirlo ordenado de
 //   mayor a menor descuento (O=OrderByBestDiscountDESC): se pide de a 50
-//   hasta que la página ya no trae rebajas de más de 10%.
+//   hasta que la página ya no trae rebajas de más de 10%. Tampoco deja
+//   pasar de la prenda 2.500: las tiendas más grandes se leen por rangos
+//   de precio (rangosVtex). Con toda la tienda rebajada, lo de menor
+//   descuento quedaba por fuera (Studio F, ELA, American Eagle y Fruta
+//   Fresca; diciembre de 2026).
+// - Esprit pone el descuento solo en su página: ver lib/descuentos-pagina.ts.
 //
 // Las tiendas se reparten en LOTES, uno por cron (ver vercel.json): una
 // función de Vercel tiene 60 segundos, y las tiendas grandes tardan.
@@ -46,6 +52,9 @@ const MINIMO_PORCENTAJE = 10;
 const TIEMPO_MS = 45_000;
 // VTEX no deja pedir más allá de este punto de la lista.
 const VTEX_MAXIMO = 2500;
+// Lo que ninguna revisión ve en este tiempo se borra aunque la tienda no
+// se haya leído entera: son unas seis revisiones seguidas sin salir.
+const VENCE_MS = 48 * 60 * 60 * 1000;
 
 // Una talla disponible de la promo, con su precio (ver migracion-tallas).
 export type TallaPromo = { t: string; p: number; a: number | null; q: string };
@@ -140,6 +149,8 @@ export async function pedirJson(url: string, intento = 1): Promise<unknown> {
 // Páginas que se piden a la vez por tienda: Malva tiene miles de
 // productos y de a una no alcanzaba en el minuto de la función.
 const PAGINAS_A_LA_VEZ = 4;
+// Las tiendas VTEX de más de 2.500 prendas: con 4 no alcanza el tiempo.
+const PAGINAS_VTEX_GRANDE_A_LA_VEZ = 6;
 // Shopify frena por dirección de internet a quien pide muchas páginas
 // seguidas (error 429), aunque sean de tiendas distintas: de a dos, con
 // una pausa entre tandas.
@@ -183,12 +194,14 @@ type Lectura = { filas: Fila[]; completa: boolean; detalle?: string };
 /**
  * Una prenda de Shopify como fila, o null si no sirve (agotada, sin foto,
  * de hombre...). Con `minimo`, solo si está rebajada más de eso; con
- * null, a cualquier precio ("Ver todo").
+ * null, a cualquier precio ("Ver todo"). `enPagina`: el porcentaje que
+ * la tienda solo aplica en su página (lib/descuentos-pagina.ts).
  */
-export function filaShopify(t: Tienda, p: ProductoShopify, minimo: number | null): Fila | null {
+export function filaShopify(t: Tienda, p: ProductoShopify, minimo: number | null, enPagina = 0): Fila | null {
   if (!p.title || !p.handle || !p.variants?.length) return null;
+  const variantes = conDescuento(p.variants, enPagina);
   // Precios en pesos (no en centavos, como en <url>.js).
-  const r = precioDeVariantes(p.variants, false);
+  const r = precioDeVariantes(variantes, false);
   if (!r || !r.disponible) return null;
   if (minimo !== null && (!r.precioAntesCop || porcentaje(r.precioCop, r.precioAntesCop) <= minimo)) return null;
   const tags = Array.isArray(p.tags) ? p.tags : String(p.tags ?? "").split(",").map((x) => x.trim());
@@ -203,7 +216,7 @@ export function filaShopify(t: Tienda, p: ProductoShopify, minimo: number | null
   if (!tipo || !imagen) return null;
   // La opción que es la talla ("Talla", "TALLA", "Sizes"...).
   const posicion = p.options?.find((o) => ES_OPCION_DE_TALLA.test(o.name ?? ""))?.position;
-  const v = p.variants as Array<VarianteShopify & Record<string, unknown>>;
+  const v = variantes as Array<VarianteShopify & Record<string, unknown>>;
   const tallas = posicion
     ? juntarTallas(
         v
@@ -233,7 +246,9 @@ export function filaShopify(t: Tienda, p: ProductoShopify, minimo: number | null
 
 async function promosShopify(t: Tienda, hasta: number, aLaVez = PAGINAS_SHOPIFY_A_LA_VEZ): Promise<Lectura> {
   const filas: Fila[] = [];
-  let incompleta = false;
+  // Sin los descuentos no se guarda nada: todo saldría a precio normal.
+  const enPagina = t.descuentosEnPagina ? await leerDescuentosDePagina(t.host, t.descuentosEnPagina, hasta - 12_000) : null;
+  let incompleta = enPagina ? !enPagina.completa : false;
   let tandasFallidas = 0;
   for (let primera = 1; primera <= 80; primera += aLaVez) {
     if (Date.now() > hasta) return { filas, completa: false };
@@ -247,7 +262,7 @@ async function promosShopify(t: Tienda, hasta: number, aLaVez = PAGINAS_SHOPIFY_
     if (primera === 1 && leidas[0] === null) throw new Error(`no respondió (${ultimoError.get(t.host) ?? "sin detalle"})`);
     const paginas = leidas.filter((x): x is ProductoShopify[] => x !== null);
     for (const p of paginas.flat()) {
-      const fila = filaShopify(t, p, MINIMO_PORCENTAJE);
+      const fila = filaShopify(t, p, MINIMO_PORCENTAJE, enPagina?.porHandle.get(p.handle ?? "") ?? 0);
       if (fila) filas.push(fila);
     }
     // Una página incompleta es la última.
@@ -414,6 +429,64 @@ export type ProductoVtex = {
   }>;
 };
 
+// ------------------------------------------------ tiendas VTEX grandes
+export type RangoVtex = { desde: number; hasta: number };
+const PRECIO_TOPE = 100_000_000;
+const RANGOS_INICIALES: RangoVtex[] = [
+  { desde: 0, hasta: 100_000 },
+  { desde: 100_000.01, hasta: 200_000 },
+  { desde: 200_000.01, hasta: 400_000 },
+  { desde: 400_000.01, hasta: PRECIO_TOPE },
+];
+
+const filtroDeRango = (r?: RangoVtex) => (r ? `&fq=${encodeURIComponent(`P:[${r.desde} TO ${r.hasta}]`)}` : "");
+
+/** Cuántas prendas hay (VTEX lo dice en el encabezado "resources: 0-0/3488"). */
+async function contarVtex(t: Tienda, rango?: RangoVtex): Promise<number | null> {
+  const url = `https://${t.host}/api/catalog_system/pub/products/search?_from=0&_to=0${filtroDeRango(rango)}`;
+  for (let intento = 1; intento <= 3; intento++) {
+    try {
+      const res = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+        headers: { "user-agent": "LoleardLola/1.0 (+https://www.loleardlola.com)", accept: "application/json" },
+      });
+      const total = res.headers.get("resources")?.match(/\/(\d+)/)?.[1];
+      if (res.ok && total) return Number(total);
+    } catch {
+      // Se intenta de nuevo.
+    }
+    await esperar(700 * intento);
+  }
+  return null;
+}
+
+/**
+ * En qué pedazos leer la tienda para que ninguno pase de VTEX_MAXIMO:
+ * [undefined] (entera) si cabe; si no, por rangos de precio, partiendo
+ * en dos los que todavía no quepan. `entera`: false si algún pedazo no
+ * se pudo contar o partir, y puede faltar algo.
+ */
+export async function rangosVtex(t: Tienda): Promise<{ rangos: Array<RangoVtex | undefined>; entera: boolean }> {
+  const total = await contarVtex(t);
+  if (total === null) return { rangos: [undefined], entera: false };
+  if (total <= VTEX_MAXIMO) return { rangos: [undefined], entera: true };
+  let entera = true;
+  const partir = async (r: RangoVtex): Promise<RangoVtex[]> => {
+    const n = await contarVtex(t, r);
+    if (n === 0) return [];
+    if (n !== null && n <= VTEX_MAXIMO) return [r];
+    const medio = r.hasta === PRECIO_TOPE ? Math.floor(r.desde) * 2 : Math.floor((r.desde + r.hasta) / 2);
+    if (n === null || medio <= r.desde || medio >= r.hasta || r.hasta - r.desde < 2000) {
+      entera = false;
+      return [r];
+    }
+    return (await Promise.all([partir({ desde: r.desde, hasta: medio }), partir({ desde: medio + 0.01, hasta: r.hasta })])).flat();
+  };
+  const rangos = (await Promise.all(RANGOS_INICIALES.map(partir))).flat();
+  return { rangos, entera };
+}
+
 /**
  * 50 prendas de la lista. Hay tiendas (Vélez, Studio F, Tennis) que
  * responden 500 siempre en los mismos tramos, seguramente por una prenda
@@ -425,9 +498,11 @@ export async function tramoVtex(
   desde: number,
   orden = "OrderByBestDiscountDESC",
   // Búsqueda por texto en la tienda (ft de VTEX), ej. "tenis".
-  busqueda?: string
+  busqueda?: string,
+  // Solo las prendas de ese rango de precio (fq=P de VTEX).
+  rango?: RangoVtex
 ): Promise<{ productos: ProductoVtex[]; fallo: boolean } | null> {
-  const ft = busqueda ? `&ft=${encodeURIComponent(busqueda)}` : "";
+  const ft = (busqueda ? `&ft=${encodeURIComponent(busqueda)}` : "") + filtroDeRango(rango);
   const url = (d: number, n: number) =>
     `https://${t.host}/api/catalog_system/pub/products/search?O=${orden}&_from=${d}&_to=${d + n - 1}${ft}`;
   const comoLista = (x: unknown) => (Array.isArray(x) ? (x as ProductoVtex[]) : []);
@@ -488,16 +563,40 @@ export function filaVtex(t: Tienda, p: ProductoVtex, minimo: number | null): Fil
 
 async function promosVtex(t: Tienda, hasta: number): Promise<Lectura> {
   const filas: Fila[] = [];
+  const { rangos, entera } = await rangosVtex(t);
+  let completa = entera;
+  // Cada revisión empieza por un pedazo distinto: si el tiempo no alcanza
+  // para todos, no es siempre el mismo el que se queda sin leer.
+  const primero = Math.floor(Date.now() / (8 * 60 * 60 * 1000)) % Math.max(rangos.length, 1);
+  const enOrden = [...rangos.slice(primero), ...rangos.slice(0, primero)];
+  let respondio = false;
+  for (const rango of enOrden) {
+    if (Date.now() > hasta) return { filas, completa: false };
+    const parte = await promosVtexDeRango(t, hasta, rango);
+    if (parte) {
+      respondio = true;
+      filas.push(...parte.filas);
+    }
+    if (!parte?.completa) completa = false;
+  }
+  if (!respondio && enOrden.length > 0) throw new Error(`no respondió (${ultimoError.get(t.host) ?? "sin detalle"})`);
+  return { filas, completa };
+}
+
+/** Las rebajas de la tienda, o de un rango de precio. null: no respondió. */
+async function promosVtexDeRango(t: Tienda, hasta: number, rango?: RangoVtex): Promise<Lectura | null> {
+  const aLaVez = rango ? PAGINAS_VTEX_GRANDE_A_LA_VEZ : PAGINAS_A_LA_VEZ;
+  const filas: Fila[] = [];
   // Alguna página no respondió: se sigue, pero sin borrar nada al final.
   let incompleta = false;
-  for (let desde = 0; desde < VTEX_MAXIMO; desde += 50 * PAGINAS_A_LA_VEZ) {
+  for (let desde = 0; desde < VTEX_MAXIMO; desde += 50 * aLaVez) {
     if (Date.now() > hasta) return { filas, completa: false };
     const leidas = await Promise.all(
-      Array.from({ length: PAGINAS_A_LA_VEZ }, (_, i) => desde + i * 50)
+      Array.from({ length: aLaVez }, (_, i) => desde + i * 50)
         .filter((d) => d < VTEX_MAXIMO)
-        .map((d) => tramoVtex(t, d))
+        .map((d) => tramoVtex(t, d, undefined, undefined, rango))
     );
-    if (desde === 0 && leidas[0] === null) throw new Error("no respondió");
+    if (desde === 0 && leidas[0] === null) return null;
     if (leidas.some((x) => x === null || x.fallo)) incompleta = true;
     const paginas = leidas.map((x) => x?.productos ?? []);
     const data = paginas.flat();
@@ -541,10 +640,10 @@ async function guardar(dominio: string, { filas, completa }: Lectura, inicio: st
   }
   // Lo que ya no está rebajado (o se agotó) no vino hoy: se borra. Solo
   // si se alcanzó a leer la tienda entera: si se acabó el tiempo a mitad
-  // de camino, lo de las páginas que faltaron sigue hasta mañana. Y si
-  // la tienda falló, ni se llega aquí.
-  if (!completa) return;
-  const { error } = await sb.from("promos").delete().eq("dominio", dominio).lt("vista_at", inicio);
+  // de camino, lo de las páginas que faltaron sigue hasta la próxima
+  // revisión (máximo VENCE_MS). Y si la tienda falló, ni se llega aquí.
+  const limite = completa ? inicio : new Date(Date.parse(inicio) - VENCE_MS).toISOString();
+  const { error } = await sb.from("promos").delete().eq("dominio", dominio).lt("vista_at", limite);
   if (error) throw new Error(error.message);
 }
 

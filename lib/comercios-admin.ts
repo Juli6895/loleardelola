@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "./supabase";
-import { aplicarCambiosDeAdmin, type TiendaDeAdmin } from "./catalogo-tiendas";
+import { aplicarCambiosDeAdmin, tiendasParaPromos, type TiendaDeAdmin } from "./catalogo-tiendas";
+import { fijarDescuentosDePagina } from "./descuentos-pagina";
 import { fijarColombianasDeAdmin } from "./marcas-colombianas";
 
 // =====================================================================
@@ -67,6 +68,34 @@ export async function leerFilasComercios(): Promise<{ filas: FilaComercio[]; fal
   return { filas: (data ?? []) as FilaComercio[], faltaTabla: false };
 }
 
+// Los descuentos que algunas tiendas solo ponen en su página, según la
+// última revisión de promos (ver lib/descuentos-pagina.ts).
+const DESCUENTOS_CADA_MS = 10 * 60_000;
+let descuentosLeidosEn = 0;
+
+async function cargarDescuentosDePagina(): Promise<void> {
+  if (Date.now() - descuentosLeidosEn < DESCUENTOS_CADA_MS) return;
+  descuentosLeidosEn = Date.now();
+  const dominios = tiendasParaPromos().filter((t) => t.descuentosEnPagina).map((t) => t.dominio);
+  if (dominios.length === 0) return;
+  const filas: Array<{ dominio: string; url: string; precio: number; antes: number }> = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabaseAdmin()
+      .from("promos")
+      .select("dominio, url, precio_cop, precio_antes_cop")
+      .in("dominio", dominios)
+      .order("url", { ascending: true })
+      .range(desde, desde + 999);
+    if (error) {
+      console.warn("[comercios-admin] descuentos de página:", error.message);
+      return;
+    }
+    for (const f of data ?? []) filas.push({ dominio: f.dominio, url: f.url, precio: f.precio_cop, antes: f.precio_antes_cop });
+    if ((data ?? []).length < 1000) break;
+  }
+  fijarDescuentosDePagina(filas);
+}
+
 /** Pone al día la lista de tiendas con lo de la administración. */
 export async function cargarComerciosAdmin(forzar = false): Promise<void> {
   if (!forzar && Date.now() - leidoEn < CADA_MS) return;
@@ -76,6 +105,7 @@ export async function cargarComerciosAdmin(forzar = false): Promise<void> {
       const { filas, faltaTabla } = await leerFilasComercios();
       if (!faltaTabla) aplicarFilas(filas);
       leidoEn = Date.now();
+      await cargarDescuentosDePagina();
     } catch (e) {
       console.error("[comercios-admin]", e);
     } finally {

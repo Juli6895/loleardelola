@@ -16,7 +16,7 @@ import type { TallaPromo } from "./promos-diarias";
 // Las promociones que dejó la revisión diaria (lib/promos-diarias.ts)
 // =====================================================================
 // Se leen todas de una vez y se guardan en memoria media hora: cambian
-// una vez al día, y así cada visita no es una consulta a la base. Si la
+// pocas veces al día, y así cada visita no es una consulta a la base. Si la
 // tabla todavía no existe o está vacía (antes de la primera revisión),
 // se buscan en vivo como antes.
 // =====================================================================

@@ -20,6 +20,7 @@ export type PrendaDelTablero = {
   foto: string;
   /** La foto de la tienda, para la lista de "Te avisamos si bajan". */
   fotoTienda: string;
+  /** El del día que se armó: se muestra solo si no se puede leer el de hoy (app/api/tableros/precios). */
   precioCop: number;
 };
 

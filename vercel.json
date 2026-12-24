@@ -155,6 +155,30 @@
     {
       "path": "/api/promos/actualizar?lote=11",
       "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 1 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 5 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 13 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 17 * * *"
+    },
+    {
+      "path": "/api/promos/actualizar?tienda=esprit.com.co",
+      "schedule": "30 21 * * *"
     }
   ]
 }

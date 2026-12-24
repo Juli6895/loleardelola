@@ -55,6 +55,8 @@ const VTEX_MAXIMO = 2500;
 // Lo que ninguna revisión ve en este tiempo se borra aunque la tienda no
 // se haya leído entera: son unas seis revisiones seguidas sin salir.
 const VENCE_MS = 48 * 60 * 60 * 1000;
+// Cada cuánto corre la revisión de las tiendas con descuentosEnPagina.
+const RONDA_MS = 4 * 60 * 60 * 1000;
 
 // Una talla disponible de la promo, con su precio (ver migracion-tallas).
 export type TallaPromo = { t: string; p: number; a: number | null; q: string };
@@ -247,7 +249,11 @@ export function filaShopify(t: Tienda, p: ProductoShopify, minimo: number | null
 async function promosShopify(t: Tienda, hasta: number, aLaVez = PAGINAS_SHOPIFY_A_LA_VEZ): Promise<Lectura> {
   const filas: Fila[] = [];
   // Sin los descuentos no se guarda nada: todo saldría a precio normal.
-  const enPagina = t.descuentosEnPagina ? await leerDescuentosDePagina(t.host, t.descuentosEnPagina, hasta - 12_000) : null;
+  // El catálogo se lee después, y son pocas páginas (de a 250 prendas).
+  const enPagina = t.descuentosEnPagina
+    ? await leerDescuentosDePagina(t.host, t.descuentosEnPagina, hasta - 8_000, Math.floor(Date.now() / RONDA_MS) % 3)
+    : null;
+  if (enPagina?.error) ultimoError.set(t.host, enPagina.error);
   let incompleta = enPagina ? !enPagina.completa : false;
   let tandasFallidas = 0;
   for (let primera = 1; primera <= 80; primera += aLaVez) {
@@ -651,9 +657,20 @@ export type ResumenTienda = { tienda: string; promos: number; ok: boolean; compl
 
 /** Revisa las tiendas de un lote (todas a la vez) y guarda sus promos. */
 export async function actualizarLote(lote: number): Promise<ResumenTienda[]> {
+  // Las de descuentosEnPagina van solas (actualizarTienda): son muchas
+  // páginas, y junto a las demás del lote se quedaban a medias.
+  return actualizarTiendas(tiendasParaPromos().filter((t, i) => i % LOTES === lote && !t.descuentosEnPagina));
+}
+
+/** Revisa una sola tienda. null: no está en la lista. */
+export async function actualizarTienda(dominio: string): Promise<ResumenTienda[] | null> {
+  const t = tiendasParaPromos().find((x) => x.dominio === dominio);
+  return t ? actualizarTiendas([t]) : null;
+}
+
+async function actualizarTiendas(tiendas: Tienda[]): Promise<ResumenTienda[]> {
   const inicio = new Date().toISOString();
   const hasta = Date.now() + TIEMPO_MS;
-  const tiendas = tiendasParaPromos().filter((_, i) => i % LOTES === lote);
   return Promise.all(
     tiendas.map(async (t): Promise<ResumenTienda> => {
       const leer = (aLaVez?: number) =>

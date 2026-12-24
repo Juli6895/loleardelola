@@ -22,6 +22,8 @@ import type { VarianteShopify } from "./catalogo-tiendas";
 const ENCABEZADOS = { "user-agent": "LoleardLola/1.0 (+https://www.loleardlola.com)", accept: "text/html" };
 const PAGINAS_A_LA_VEZ = 4;
 const PAGINAS_MAX = 160;
+// Cada revisión empieza este tanto de páginas más adelante (ver `ronda`).
+const PAGINAS_POR_RONDA = 24;
 
 const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
 
@@ -64,15 +66,24 @@ export function descuentosDeTarjetas(html: string): Array<{ handle: string; porc
     });
 }
 
-export type DescuentosDePagina = { porHandle: Map<string, number>; completa: boolean };
+// error: por qué quedó a medias, para el tablero.
+export type DescuentosDePagina = { porHandle: Map<string, number>; completa: boolean; error?: string };
 
 /**
  * Los porcentajes de toda una colección. Se pide solo la sección de las
  * prendas (?section_id=), que pesa 40 veces menos que la página entera.
  * Su nombre cambia cuando la tienda publica un diseño nuevo, así que se
  * averigua cada vez en la primera página.
+ *
+ * `ronda` (0, 1, 2...) dice por dónde empezar: si el tiempo no alcanza
+ * para todas las páginas, la siguiente revisión lee las que faltaron.
  */
-export async function leerDescuentosDePagina(host: string, coleccion: string, hasta: number): Promise<DescuentosDePagina> {
+export async function leerDescuentosDePagina(
+  host: string,
+  coleccion: string,
+  hasta: number,
+  ronda = 0
+): Promise<DescuentosDePagina> {
   const base = `https://${host}/collections/${coleccion}`;
   const porHandle = new Map<string, number>();
   const anotar = (html: string): number => {
@@ -87,24 +98,35 @@ export async function leerDescuentosDePagina(host: string, coleccion: string, ha
   const seccion = Array.from(primera.slice(0, Math.max(corte, 0)).matchAll(/id="shopify-section-([^"]+)"/g)).pop()?.[1];
   if (!seccion || anotar(primera) === 0) throw new Error("no se reconocieron los descuentos de su página");
 
-  let completa = true;
-  for (let n = 2; n <= PAGINAS_MAX; n += PAGINAS_A_LA_VEZ) {
-    if (Date.now() > hasta) return { porHandle, completa: false };
-    const cuantas = await Promise.all(
-      Array.from({ length: PAGINAS_A_LA_VEZ }, async (_, i) => {
-        try {
-          return anotar(await pedirHtml(`${base}?section_id=${encodeURIComponent(seccion)}&page=${n + i}`));
-        } catch (e) {
-          console.warn(`[descuentos-pagina] ${base} página ${n + i}:`, (e as Error).message);
-          return null;
-        }
-      })
-    );
-    if (cuantas.some((c) => c === null)) completa = false;
-    if (cuantas.some((c) => c === 0)) return { porHandle, completa };
-    if (cuantas.every((c) => c === null)) return { porHandle, completa: false };
-  }
-  return { porHandle, completa: false };
+  let error: string | undefined;
+  let fallidas = 0;
+  /** Lee desde..fin. true: llegó al final de la colección (o a `fin`). */
+  const leerTramo = async (desde: number, fin: number): Promise<boolean> => {
+    for (let n = desde; n <= fin; n += PAGINAS_A_LA_VEZ) {
+      if (Date.now() > hasta) {
+        error ??= `se acabó el tiempo en la página ${n}`;
+        return false;
+      }
+      const cuantas = await Promise.all(
+        Array.from({ length: Math.min(PAGINAS_A_LA_VEZ, fin - n + 1) }, async (_, i) => {
+          try {
+            return anotar(await pedirHtml(`${base}?section_id=${encodeURIComponent(seccion)}&page=${n + i}`));
+          } catch (e) {
+            error = `descuentos, página ${n + i}: ${(e as Error).message}`;
+            return null;
+          }
+        })
+      );
+      if (cuantas.some((c) => c === 0)) return true;
+      if (cuantas.every((c) => c === null) && ++fallidas >= 3) return false;
+    }
+    return true;
+  };
+
+  const inicio = 2 + ronda * PAGINAS_POR_RONDA;
+  const alFinal = await leerTramo(inicio, PAGINAS_MAX);
+  const alInicio = inicio > 2 ? await leerTramo(2, inicio - 1) : true;
+  return { porHandle, completa: alFinal && alInicio && !error, error };
 }
 
 /** El porcentaje de una sola prenda, leído en su ficha. */

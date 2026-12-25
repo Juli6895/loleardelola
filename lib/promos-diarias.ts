@@ -447,11 +447,13 @@ const RANGOS_INICIALES: RangoVtex[] = [
   { desde: 400_000.01, hasta: PRECIO_TOPE },
 ];
 
-const filtroDeRango = (r?: RangoVtex) => (r ? `&fq=${encodeURIComponent(`P:[${r.desde} TO ${r.hasta}]`)}` : "");
+const filtrosVtex = (t: Tienda, r?: RangoVtex) =>
+  (t.categoriaMujer ? `&fq=${encodeURIComponent(`C:/${t.categoriaMujer}/`)}` : "") +
+  (r ? `&fq=${encodeURIComponent(`P:[${r.desde} TO ${r.hasta}]`)}` : "");
 
 /** Cuántas prendas hay (VTEX lo dice en el encabezado "resources: 0-0/3488"). */
 async function contarVtex(t: Tienda, rango?: RangoVtex): Promise<number | null> {
-  const url = `https://${t.host}/api/catalog_system/pub/products/search?_from=0&_to=0${filtroDeRango(rango)}`;
+  const url = `https://${t.host}/api/catalog_system/pub/products/search?_from=0&_to=0${filtrosVtex(t, rango)}`;
   for (let intento = 1; intento <= 3; intento++) {
     try {
       const res = await fetch(url, {
@@ -510,7 +512,7 @@ export async function tramoVtex(
   // Solo las prendas de ese rango de precio (fq=P de VTEX).
   rango?: RangoVtex
 ): Promise<{ productos: ProductoVtex[]; fallo: boolean } | null> {
-  const ft = (busqueda ? `&ft=${encodeURIComponent(busqueda)}` : "") + filtroDeRango(rango);
+  const ft = (busqueda ? `&ft=${encodeURIComponent(busqueda)}` : "") + filtrosVtex(t, rango);
   const url = (d: number, n: number) =>
     `https://${t.host}/api/catalog_system/pub/products/search?O=${orden}&_from=${d}&_to=${d + n - 1}${ft}`;
   const comoLista = (x: unknown) => (Array.isArray(x) ? (x as ProductoVtex[]) : []);
@@ -593,17 +595,22 @@ async function promosVtex(t: Tienda, hasta: number): Promise<Lectura> {
 
 /** Las rebajas de la tienda, o de un rango de precio. null: no respondió. */
 async function promosVtexDeRango(t: Tienda, hasta: number, rango?: RangoVtex): Promise<Lectura | null> {
-  const aLaVez = rango ? PAGINAS_VTEX_GRANDE_A_LA_VEZ : PAGINAS_A_LA_VEZ;
+  const aLaVez = rango || t.categoriaMujer ? PAGINAS_VTEX_GRANDE_A_LA_VEZ : PAGINAS_A_LA_VEZ;
   const filas: Fila[] = [];
   // Alguna página no respondió: se sigue, pero sin borrar nada al final.
   let incompleta = false;
   for (let desde = 0; desde < VTEX_MAXIMO; desde += 50 * aLaVez) {
     if (Date.now() > hasta) return { filas, completa: false };
-    const leidas = await Promise.all(
+    const tanda = Promise.all(
       Array.from({ length: aLaVez }, (_, i) => desde + i * 50)
         .filter((d) => d < VTEX_MAXIMO)
         .map((d) => tramoVtex(t, d, undefined, undefined, rango))
     );
+    // Con reintentos, una tanda puede pasar del minuto de la función, y
+    // entonces se perdía todo lo leído (Pilatos). Se espera hasta un poco
+    // después del tope y se guarda lo que haya.
+    const leidas = await Promise.race([tanda, esperar(Math.max(hasta + 3000 - Date.now(), 0)).then(() => null)]);
+    if (!leidas) return { filas, completa: false };
     if (desde === 0 && leidas[0] === null) return null;
     if (leidas.some((x) => x === null || x.fallo)) incompleta = true;
     const paginas = leidas.map((x) => x?.productos ?? []);

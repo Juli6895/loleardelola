@@ -77,6 +77,9 @@ type TiendaVtex = {
   nombre: string;
   host?: string;
   soloTipos?: string[];
+  // El número de su categoría "Mujer". Para tiendas lentas que también
+  // venden hombre: sin leer eso, alcanza el tiempo de la revisión.
+  categoriaMujer?: number;
 } & ExtrasTienda;
 // WooCommerce (WordPress): su API pública de la tienda,
 // /wp-json/wc/store/v1/products. No tiene buscador por similitud como
@@ -284,7 +287,7 @@ const TIENDAS_BASE: Tienda[] = [
   { plataforma: "vtex", dominio: "americanino.com", host: "www.americanino.com", nombre: "Americanino" },
   { plataforma: "vtex", dominio: "chevignon.com.co", host: "www.chevignon.com.co", nombre: "Chevignon" },
   { plataforma: "vtex", dominio: "girbaud.com.co", host: "www.girbaud.com.co", nombre: "Girbaud" },
-  { plataforma: "vtex", dominio: "pilatos.com", host: "www.pilatos.com", nombre: "Pilatos" },
+  { plataforma: "vtex", dominio: "pilatos.com", host: "www.pilatos.com", nombre: "Pilatos", categoriaMujer: 43 },
   { plataforma: "vtex", dominio: "mercedescampuzano.com", host: "www.mercedescampuzano.com", nombre: "Mercedes Campuzano" },
   { plataforma: "vtex", dominio: "ragged.com.co", host: "www.ragged.com.co", nombre: "Ragged" },
   { plataforma: "vtex", dominio: "frutafresca.com.co", host: "www.frutafresca.com.co", nombre: "Fruta Fresca" },
@@ -1319,6 +1322,7 @@ export function tiendasParaPromos(): Array<{
   nombre: string;
   host: string;
   descuentosEnPagina?: string;
+  categoriaMujer?: number;
 }> {
   return TIENDAS.map((t) => ({
     plataforma: t.plataforma,
@@ -1326,6 +1330,7 @@ export function tiendasParaPromos(): Array<{
     nombre: t.nombre,
     host: t.host ?? t.dominio,
     descuentosEnPagina: t.plataforma === "shopify" ? t.descuentosEnPagina : undefined,
+    categoriaMujer: t.plataforma === "vtex" ? t.categoriaMujer : undefined,
   }));
 }
 
